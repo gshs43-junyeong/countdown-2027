@@ -61,7 +61,7 @@ h1{margin:0;font-weight:400;font-size:clamp(18px,min(5vw,3.6vh),30px);line-heigh
 #say,header,#pips{transition:opacity .9s}.saying h1{transition:opacity .9s}
 @media(max-height:640px) and (min-aspect-ratio:1/1){.saying.ten h1{opacity:0}}
 @media(max-height:480px){.after #ctl button:not(#back),.after #line{display:none}}
-.final #say,.final header{opacity:0}.final #flash{top:72%}
+.final #say,.final header{opacity:0}.final #flash{top:75%}
 /* 자정이 열리는 동안에도 화면 글자는 비켜 준다 */
 #party{transition:opacity 1.8s}.opening #party,.opening header{opacity:0;transition:none}
 .sans select{font-weight:400}.sans #party .hi{font-weight:400}
@@ -108,6 +108,9 @@ button:hover,button.on{background:#fff;color:#12263c;border-color:#fff}
 #tags.on span{opacity:1}#tags.on.dim span{opacity:.5}#tags.on.gone span{opacity:0!important}
 #tags i{font-style:normal;color:#ffe3b8;display:block}
 #flash{position:absolute;left:4%;right:4%;top:43%;margin:0;text-align:center;pointer-events:none;font:400 clamp(23px,min(6.6vw,5vh),42px)/1.3 var(--f);color:#ffe6bf;white-space:pre-wrap;text-shadow:0 0 2px #04101f,0 0 6px #04101fcc,0 1px 18px #04101f}
+#flash canvas{height:clamp(76px,15vh,132px);filter:drop-shadow(0 0 3px #04101fcc) drop-shadow(0 0 14px #ffb45c88);animation:icon .28s ease-out both}@keyframes icon{0%{opacity:0;transform:scale(.82)}100%{opacity:1;transform:none}}
+@media(max-aspect-ratio:1/1){.final #flash{top:54%}#flash canvas{height:clamp(76px,13vh,124px)}}
+#tags canvas{display:none;width:clamp(26px,4.6vh,40px);margin:2px auto 0;filter:drop-shadow(0 0 2px #04101f) drop-shadow(0 0 7px #ffb45c66)}#tags.pic i{display:none}#tags.pic canvas{display:block}
 #tags .hot,#tags.on .hot{transition:none}#tags .hot i{color:#fff;text-shadow:0 0 10px #ffb45c,0 0 26px #ff8a30}
 #memo{position:absolute;top:0;right:0;bottom:0;width:min(460px,100%);padding:22px clamp(16px,3vw,28px) 28px;overflow-y:auto;background:#0a1a2cf2;cursor:default;user-select:text;-webkit-user-select:text;z-index:3}
 #memo h2{margin:4px 0 6px;font-size:26px;line-height:1.3}#memo p{margin:0 0 16px;font-size:15px;opacity:.9}
@@ -1285,7 +1288,7 @@ void main(){
         float g=a-L0*.93,w2=L0*.085+max(g,0.)*.035;foam+=smoothstep(w2,w2*.35,abs(b+(n-.5)*2.))*smoothstep(0.,2.,g)*exp(-max(g,0.)/46.)*smoothstep(.30,.62,n*.6+n2*.4)*1.15*uBd[i].z;}}
     foam=min(foam,1.);
     // 한 박자마다 퍼지는 빛의 고리: 물결을 밀고 지나가며 등불 빛을 띤다
-    vec3 rl=vec3(0);for(int i=0;i<uRn;i++)if(uRg[i].y>.001){vec2 q=w-uRo;float r=length(q),e=(r-uRg[i].x)/uRg[i].z,g=exp(-e*e);s+=q/max(r,1.)*(-e)*g*uRg[i].y*.10;
+    vec3 rl=vec3(0);for(int i=0;i<uRn;i++)if(uRg[i].y>.001){vec2 q=w-uRo;float wb=min(1.7,uRg[i].z*.45),r=length(q)+wb*(sin(q.x*.23+q.y*.11+uTime*.55)+.6*sin(q.y*.31-q.x*.17-uTime*.4)),e=(r-uRg[i].x)/uRg[i].z,g=exp(-e*e)+.38*exp(-(e+2.3)*(e+2.3));s+=q/max(r,1.)*(-e)*g*uRg[i].y*.10;
       float n=.55+.9*smoothstep(.3,.7,texture(tN2,(w+uTime*.4)/37.).a);rl+=vec3(1.,.50,.13)*(g*n+.30*exp(-max(uRg[i].x-r,0.)/(uRg[i].z*7.))*step(r,uRg[i].x))*uRg[i].y;}
     if(uRn>0)rl*=.30+3.2*pow(sat(.46+dot(s,vec2(2.6,2.1))),5.); // 고르게 칠해지지 않고 물결 마루에서만 반짝이게
     vec3 V=-d;vec2 vd=normalize(d.xz);float sg=sqrt(v.x);
@@ -2115,17 +2118,19 @@ const SCENES=[
   {k:'hny',a:-1.5,b:-10.5,y:.61,lines:[['새해 복 많이 받으세요',1.12]],to:()=>[.5,.30,1.5,.3]}];
 const sceneAt=s=>{const q=SCENES.find(q=>s<=q.a&&s>q.b);return q&&{...q,lines:typeof q.lines==='function'?q.lines():q.lines,to:q.to||(()=>[.5,.02,1.2,.1])}};
 const firstRise=()=>FIRST[place.n]||(FIRST[place.n]=crossing(END+4*HOUR,END+11*HOUR,place));
-let told='',seenM=-1;
+// 하늘에 떠올랐던 그림을 작은 아이콘으로: 몸통을 칠하고 가는 선을 파낸다
+const ICONS=[];function iconOf(i){if(ICONS[i])return ICONS[i];const mk=()=>{const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=x.strokeStyle='#ffe9c4';x.lineCap=x.lineJoin='round';x.lineWidth=9;return x},x=mk(),L=mk();
+  try{SIGN_ART[SIGNS[i]](x,L);x.globalCompositeOperation='destination-out';x.drawImage(L.canvas,0,0)}catch{}return ICONS[i]=x.canvas}
+let told='',icon=-1,picked=false;
 function scene(t){ // 지금 쓰고 있어야 할 말. 새해 첫 해가 뜰 때도 한 번 적는다
   const s=leftS(t);if(s>0)return telling()?sceneAt(s):null;if(s>-10.6&&ACT.on)return sceneAt(s);
   const r=(t-firstRise())/1000;return r>=0&&r<1500?{k:'rise',a:0,b:-1500,s:-Math.min(r*1.6,r<1490?60:1500),lines:[['2027년의 첫 해가 떴어요',1],['새해 복 많이 받으세요',.6]],hold:1}:null;
 }
 function story(t){
   const s=leftS(t),q=scene(t),say=q?q.lines.map(l=>l[0]).join('. '):'';if(say!==told){told=say;$('msg').textContent=say}
-  const m=q?.m??-1;if(m!==seenM){seenM=m;if(m>=0)chime([NOTES[m]],1.2);else if(q&&/^th[1-5]$/.test(q.k))chime([523.3,784],.7)}
-  const i12=s>0&&s<=12&&telling()&&!calm?12-Math.ceil(s):-1,fw=i12<0||s<.5?'':`${i12+1}월  ${MONTHS[i12][2]}`;if($('flash').textContent!==fw)$('flash').textContent=fw;
+  const i12=s>0&&s<=12&&telling()&&!calm?12-Math.ceil(s):-1,k12=s<.5?-1:i12;if(k12!==icon){icon=k12;const f=$('flash');f.replaceChildren(...(k12<0?[]:[iconOf(k12)]))} // 마지막 12초에는 글 대신 한 해의 그림이 하나씩 지나간다
   // 별 이름표
-  const on=telling()&&s>0&&s<=Y1&&!calm,tg=$('tags');tg.classList.toggle('on',on);tg.classList.toggle('dim',s<326&&s>62);tg.classList.toggle('gone',!!ACT.on&&s<15||!!q&&s<326);stage.classList.toggle('saying',!!q&&s>0);
+  const on=telling()&&s>0&&s<=Y1&&!calm,tg=$('tags');tg.classList.toggle('on',on);tg.classList.toggle('dim',s<326&&s>62);const pic=on&&s<62;if(pic!==picked){picked=pic;tg.classList.toggle('pic',pic);if(pic)TAGS.forEach((e,j)=>{if(!e.querySelector('canvas')){const f=iconOf(STAR12[j]),c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(f,0,0,128,128);e.append(c)}})}tg.classList.toggle('gone',!!ACT.on&&s<15||!!q&&s<326);stage.classList.toggle('saying',!!q&&s>0);
   if(on){const W=stage.clientWidth,H=stage.clientHeight,asp=W/H;STAR12.forEach(i=>{const e=TAGS[i],[x,y,g]=starAt(i,s,asp);
     const hot=s<=12.8-i&&g<1;e.classList.toggle('hot',hot);e.style.opacity=g>0?Math.max(0,1-g*1.6).toFixed(2):'';e.style.transform=`translate(${((x*.5+.5)*W).toFixed(1)}px,${(y*H+11).toFixed(1)}px) translateX(-50%)`})}
 }
@@ -2140,8 +2145,7 @@ $('write').onclick=()=>showMemo($('memo').hidden);$('shut').onclick=()=>showMemo
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('memo').hidden)showMemo(false)});
 try{localStorage.removeItem('sky-year-2026')}catch{} // 예전 판이 이 브라우저에 남긴 글은 지운다
 
-/* 소리: 파도, 달마다 한 음, 자정의 종 서른세 번. 모두 그 자리에서 만들어 낸다 */
-const NOTES=[261.6,293.7,329.6,392,440,523.3,587.3,659.3,587.3,523.3,440,392];
+/* 소리: 파도, 장면 사이의 바람, 마지막 1분의 북, 자정의 종 서른세 번. 모두 그 자리에서 만들어 낸다 */
 let au=null;
 function buildSound(ctx){
   const out=ctx.createGain(),lim=ctx.createDynamicsCompressor(),wet=ctx.createConvolver(),wg=ctx.createGain(),sr=ctx.sampleRate;out.gain.value=.68;wg.gain.value=.45;lim.threshold.value=-10;lim.ratio.value=8;
@@ -2150,24 +2154,41 @@ function buildSound(ctx){
   const sea=ctx.createGain();sea.connect(out); // 마지막 90초에는 파도 소리가 잦아든다
   const nb=ctx.createBuffer(1,sr*6,sr),d=nb.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){b=(b+.02*(Math.random()*2-1))/1.02;d[i]=b*3.2}for(let i=0,n=sr/4|0;i<n;i++){const k=i/n;d[i]=d[i]*k+d[d.length-n+i]*(1-k)}
   [[380,.42,.085,.24],[1500,.10,.117,.075]].forEach(([f,g,r,dep],i)=>{const s=ctx.createBufferSource(),lp=ctx.createBiquadFilter(),v=ctx.createGain(),o=ctx.createOscillator(),og=ctx.createGain();s.buffer=nb;s.loop=true;s.loopEnd=5.75;s.playbackRate.value=1-.13*i;lp.type=i?'bandpass':'lowpass';lp.frequency.value=f;lp.Q.value=.5;v.gain.value=g;o.frequency.value=r;og.gain.value=dep;o.connect(og);og.connect(v.gain);s.connect(lp);lp.connect(v);v.connect(sea);s.start();o.start()});
-  return{ctx,out,wet,sea,nb};
+  const wn=ctx.createBuffer(1,sr*4,sr),w=wn.getChannelData(0);for(let i=0;i<w.length;i++)w[i]=Math.random()*2-1; // 바람과 북채 소리에 쓰는 하얀 소음
+  return{ctx,out,wet,sea,nb,wn};
 }
 const partial=(a,f,t,dur,vol,type='sine')=>{const o=a.ctx.createOscillator(),g=a.ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(1e-4,t+dur);o.connect(g);g.connect(a.out);g.connect(a.wet);o.start(t);o.stop(t+dur+.05)};
-function chime(fs,k=1){if(!au)return;const t=au.ctx.currentTime+.02;fs.forEach((f,i)=>{partial(au,f,t+i*.16,3.2,.10*k);partial(au,f*2,t+i*.16,1.8,.030*k);partial(au,f*3.01,t+i*.16,.8,.012*k)})}
+const hiss=(a,t,dur,type,Q,fr,amp,wet=1)=>{const b=a.ctx.createBufferSource(),f=a.ctx.createBiquadFilter(),g=a.ctx.createGain();b.buffer=a.wn;b.loop=true;f.type=type;f.Q.value=Q;fr.forEach(([k,v],i)=>i?f.frequency.exponentialRampToValueAtTime(v,t+k*dur):f.frequency.setValueAtTime(v,t));amp.forEach(([k,v],i)=>i?g.gain.linearRampToValueAtTime(v,t+k*dur):g.gain.setValueAtTime(v,t));b.connect(f);f.connect(g);g.connect(a.out);if(wet)g.connect(a.wet);b.start(t,(t*1.37)%3);b.stop(t+dur+.05);return b};
+// 장면이 바뀔 때: 바람이 물 위를 한 번 쓸고 지나간다
+const gust=(a,t,v=1)=>{hiss(a,t,2.8,'bandpass',.8,[[0,240],[.42,900],[1,200]],[[0,0],[.38,.42*v],[1,0]]);hiss(a,t+.5,2.6,'highpass',.4,[[0,3800],[1,2400]],[[0,0],[.35,.035*v],[1,0]])};
+// 북: 북면이 눌렸다 풀리며 낮아지는 울림과 북채가 닿는 소리. d가 클수록 큰북이다
+function drum(a,t,v,d=0){const len=mix(.55,1.9,d);[[1,1],[1.52,.34],[2.1,.13]].forEach(([m,k],i)=>{const o=a.ctx.createOscillator(),g=a.ctx.createGain(),f=mix(92,55,d)*m;o.frequency.setValueAtTime(f*2.1,t);o.frequency.exponentialRampToValueAtTime(f,t+.075);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*k,t+.004);g.gain.exponentialRampToValueAtTime(1e-4,t+len/(1+i*.9));o.connect(g);g.connect(a.out);g.connect(a.wet);o.start(t);o.stop(t+len+.05)});
+  hiss(a,t,.07,'bandpass',.7,[[0,2100],[1,700]],[[0,v*.55],[1,0]])}
+// 남은 초마다 한 번: 1분 전에는 작은북으로 조용히, 10초부터 큰북으로 점점 크게, 5초부터는 사이를 채워 몰아간다
+function beat(a,n,t){
+  if(n>10){const k=smooth(60,11,n);drum(a,t,.13+.17*k,.10+.15*k);return}
+  const k=(10-n)/9;drum(a,t,.46+.44*k,.45+.55*k);if(n<=5&&n>1)drum(a,t+.5,.20+.05*(5-n),.2);if(n<=3&&n>1){drum(a,t+.25,.16,.1);drum(a,t+.75,.24,.15)}
+  if(n===10){a.rise=hiss(a,t,9.2,'bandpass',1.1,[[0,180],[.6,700],[1,3600]],[[0,0],[.5,.03],[1,.17]])}
+}
 // 큰 종: 낮은 소리 두 개를 아주 조금 어긋나게 울려 맥놀이를 만든다
 function bell(a,t=a.ctx.currentTime+.02){[[84,9,.30],[84.45,9,.24],[168.6,7,.16],[169.3,7,.11],[228,5,.09],[311,3.4,.055],[402,2.2,.035],[517,1.3,.022]].forEach(([f,d,v])=>partial(a,f,t,d,v))}
-let rung=-1,ticked=-1;
+let rung=-1,ticked=-1,blown='';
 function soundscape(t){if(!au)return;const s=leftS(t),n=Math.ceil(s);if(!telling())return;
   const T=au.ctx.currentTime;au.sea.gain.setTargetAtTime(ACT.on?.06+.94*clamp(ACT.sea):1,T,.4);au.out.gain.setTargetAtTime(ACT.on&&s>0&&s<.8?.0:.68,T,s>0?.10:.01);
-  if(ACT.on&&s>1&&n<=60&&n!==ticked){const k=smooth(60,12,s);partial(au,54,T+.01,.9,.16+.34*k);partial(au,81,T+.01,.35,.05+.12*k); // 심장처럼 뛰는 낮은 소리
-    if(n<=30&&n>12)partial(au,NOTES[(30-n)%5]*(n>21?1:2),T+.02,2.2,.018+.030*k)}
-  if(s>1&&n<=12&&n!==ticked)chime([NOTES[12-n]],.9);
+  if(s>.5&&n<=60&&n!==ticked)beat(au,n,T+.01);if(au.rise&&(s>10.5||s<=0)){try{au.rise.stop()}catch{}au.rise=null}
+  const now_=scene(t)?.k??'';if(now_!==blown){if(now_&&s>12)gust(au,T+.02,/^th/.test(now_)?.7:1);blown=now_}
   if(s>0)ticked=n;
   if(ACT.on&&s<=0&&s>-1&&!au.boom){au.boom=1;const b=au.ctx.createBufferSource(),f=au.ctx.createBiquadFilter(),g=au.ctx.createGain();b.buffer=au.nb;f.type='lowpass';f.frequency.setValueAtTime(900,T);f.frequency.exponentialRampToValueAtTime(70,T+2.4);g.gain.setValueAtTime(1.5,T);g.gain.exponentialRampToValueAtTime(1e-3,T+3.2);b.connect(f);f.connect(g);g.connect(au.out);g.connect(au.wet);b.start(T);b.stop(T+3.3);partial(au,41,T,3.2,.7);[523.3,659.3,784,1046.5].forEach((q,i)=>partial(au,q,T+.05+i*.09,4.5,.07))}if(s>3)au.boom=0;
   const k=s<=0?Math.floor(-s/5):-1;if(k!==rung){rung=k;if(k>=0&&k<33)bell(au)}}
 $('sound').onclick=async()=>{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
-  if(au){const a=au;au=null;a.ctx.close()}else{const x=new A();au=buildSound(x);await x.resume?.();rung=leftS(now())<=0?Math.floor(-leftS(now())/5):-1;chime([523.3,659.3])}
+  if(au){const a=au;au=null;a.ctx.close()}else{const x=new A();au=buildSound(x);await x.resume?.();rung=leftS(now())<=0?Math.floor(-leftS(now())/5):-1}
   $('sound').textContent=au?'소리 끄기':'소리 켜기';$('sound').setAttribute('aria-pressed',!!au)};
+// 소리는 켜진 채로 시작한다. 브라우저가 손길 없이는 소리를 막으면, 화면을 처음 누르거나 자판을 칠 때 켠다. 직접 껐다면 다음에도 끈 채로 연다
+let wantSound=true;try{wantSound=localStorage.getItem('sky-sound')!=='off'}catch{}
+const firstTouch=e=>{if(e.key==='Escape'||e.target.closest?.('#sound'))return;wakeSound()},wakeSound=()=>{if(wantSound&&!au)$('sound').onclick();wantSound=false;for(const k of ['click','keydown'])removeEventListener(k,firstTouch,true)};
+if(wantSound){for(const k of ['click','keydown'])addEventListener(k,firstTouch,true);
+  try{const A=window.AudioContext||window.webkitAudioContext,x=new A();setTimeout(()=>{const ok=x.state==='running';x.close();if(ok)wakeSound()},700)}catch{}}
+$('sound').addEventListener('click',()=>{wantSound=false;for(const k of ['click','keydown'])removeEventListener(k,firstTouch,true);try{localStorage.setItem('sky-sound',au?'on':'off')}catch{}});
 /* ── 마지막 90초: 고요 → 돌아오는 불빛 → 떠오르는 빛 → 한 해를 하루에 → 어둠과 점 하나 → 자정 ──
    모두 남은 초 s만의 함수라서 언제 들어와도 제자리에서 이어진다 */
 const NDR=320,LAST0=96,LAST1=-44;
@@ -2235,11 +2256,11 @@ function drones(L,o){
   }
 }
 
-/* 1초에 하나씩 물 위로 퍼지는 빛의 고리. 자정에는 바다 끝까지 가는 큰 고리 하나 */
+/* 2초에 하나씩 천천히 부풀었다 스러지는 물 위의 빛. 고리 셋이 겹쳐 잔잔한 물결로 이어진다. 자정에는 바다 끝까지 가는 큰 고리 하나 */
 const RG=new Float32Array(9),RO=[0,0];
 function rings(L){
   RG.fill(0);if(!ACT.on)return 0;const s=ACT.s,a=L.cam.head*D2R,z=s>0?mix(34,60,smooth(30,14,s)):150;RO[0]=Math.sin(a)*z;RO[1]=Math.cos(a)*z;
-  if(s>0&&s<61){const g=mix(.22,1,smooth(60,16,s))*smooth(.2,1,s)*mix(1,.5,smooth(12,10,s));for(let j=0;j<3;j++){const at=Math.floor(s)+1+j,age=at-s;if(at>60)continue;RG.set([1+age*21,4.2*g*Math.exp(-age*.75)*smooth(0,.10,age),.8+age*1.3],j*3)}return 3}
+  if(s>0&&s<61){const g=mix(.22,1,smooth(60,16,s))*smooth(.2,1,s)*mix(1,.5,smooth(12,10,s));for(let j=0;j<3;j++){const at=(Math.floor(s/2)+1+j)*2,age=at-s;if(at>60)continue;RG.set([1+age*(15-age*.7),3.1*g*smooth(0,1.5,age)*(1-smooth(2.2,6,age)),1.5+age*1.5],j*3)}return 3}
   if(s<=0&&s>-9){for(let j=0;j<3;j++){const age=-s-j*.55;if(age<=0)continue;RG.set([age*95+age*age*26,15*(1-.3*j)*Math.exp(-age*.55)*smooth(0,.10,age),9+age*20],j*3)}return 3}
   return 0;
 }
@@ -2344,7 +2365,7 @@ function words(){
     $('back').hidden=sim.mode==='live';$('next').hidden=sim.mode!=='ten'&&!(sim.mode==='run'&&now()<END-14e3);const busy=sim.mode!=='live'&&narrow.matches||isTen&&telling(),over=Date.now()>=END;$('flow').hidden=busy;$('last90').hidden=$('rec').hidden=$('rec9').hidden=$('ten').hidden=busy||!tools;$('again').hidden=busy||!over;$('write').hidden=!tools&&!over;$('tools').hidden=busy||!HOSTED;
     if(locked()!==wasLocked)layMarks();
     // 일찍 온 사람에게 다시 올 때를 알려 준다. 한국 밖에서 보면 한국 시간이라고 적는다
-    const wait=LIM-Date.now();$('hint').hidden=wait<0||isTen||s<=0||sim.mode==='rec';$('hint').innerHTML=wait<18e5?'밤 11시 50분에 시작해요.<br>이대로 함께 기다려 주세요':new Date().getTimezoneOffset()===-540?'오늘 밤 11시 50분에 다시 와 주세요.<br>자정까지 10분, 올해를 함께 돌아봐요':'한국 시간 12월 31일 밤 11시 50분에 다시 와 주세요.<br>자정까지 10분, 올해를 함께 돌아봐요';
+    const wait=LIM-Date.now();$('hint').hidden=wait<0||isTen||s<=0||sim.mode==='rec';$('hint').innerHTML=(wait<18e5?'밤 11시 50분에 시작해요.<br>이대로 함께 기다려 주세요':new Date().getTimezoneOffset()===-540?'오늘 밤 11시 50분에 다시 와 주세요.<br>자정까지 10분, 올해를 함께 돌아봐요':'한국 시간 12월 31일 밤 11시 50분에 다시 와 주세요.<br>자정까지 10분, 올해를 함께 돌아봐요')+(wantSound&&!au?'<br>화면을 한 번 누르면 파도 소리가 들려요':'');
   }
   const fresh=s<=0&&left>-40e3&&telling();stage.classList.toggle('after',s<=0&&!locked()); // 자정 뒤 40초는 손을 대지 않는 한 단추를 꺼내지 않는다
   stage.classList.toggle('rec',sim.mode==='rec');stage.classList.toggle('quiet',sim.mode!=='hold'&&performance.now()>(fresh?movedAt+4e3:quietAt)&&!document.activeElement?.matches?.('select,button:focus-visible,input:focus-visible')&&$('memo').hidden);
