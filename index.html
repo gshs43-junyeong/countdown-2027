@@ -90,9 +90,9 @@ button:hover,button.on{background:#fff;color:#12263c;border-color:#fff}
 #strip{position:absolute;left:0;right:0;top:15px;height:14px;width:100%;border-radius:9px;box-shadow:0 0 0 1px #ffffff59,0 2px 14px #04101f80}
 #at{position:absolute;inset:0 0 auto;width:100%;height:44px;margin:0;appearance:none;-webkit-appearance:none;background:none;cursor:ew-resize;touch-action:none}
 #at::-webkit-slider-runnable-track{height:44px;background:none}
-#at::-webkit-slider-thumb{-webkit-appearance:none;width:6px;height:30px;margin-top:7px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px #0a1a2ccc,0 1px 8px #0008}
+#at::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:11px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff 12%,var(--orb,#e9f0ff) 62%);box-shadow:0 0 0 2px #0a1a2cb0,0 0 14px var(--orb,#e9f0ff)}
 #at::-moz-range-track{height:44px;background:none}
-#at::-moz-range-thumb{width:6px;height:30px;border:0;border-radius:4px;background:#fff;box-shadow:0 0 0 2px #0a1a2ccc,0 1px 8px #0008}
+#at::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff 12%,var(--orb,#e9f0ff) 62%);box-shadow:0 0 0 2px #0a1a2cb0,0 0 14px var(--orb,#e9f0ff)}
 #marks button{position:absolute;top:36px;transform:translateX(-50%);min-height:28px;padding:3px 6px;border:0;border-radius:6px;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;font-size:13px;white-space:nowrap;text-shadow:inherit;font-variant-numeric:tabular-nums}
 #marks button:hover{background:#ffffff26;color:#fff}
 #marks button.l{transform:none;margin-left:-6px}#marks button.r{transform:translateX(-100%);margin-left:6px}
@@ -1407,7 +1407,7 @@ void main(){vec3 p=aP,n=aN;
 SH.objF=COMMON+VIEW+`in vec3 vN,vC,vL;in float vM,vY;flat in vec3 vS;out vec4 o;uniform vec3 uD,uLamp,uTint;uniform float uWin,uBird;uniform vec4 uFL[4];uniform vec3 uFC[4];
 void main(){if(uBird<.5&&vY<-.6)discard;vec3 n=normalize(vN);if(dot(n,uD)>0.)n=-n;vec3 al=vC*uTint;if(uBird>.5&&n.y<-.05)al=mix(al,vec3(.80,.80,.78)*uTint,.7);
   float nl=dot(n,uSun),sail=step(.5,vM)*step(vM,1.5);
-  vec3 A=textureLod(tSky,vec2(.5,.6),6.).rgb*3.0+nightSky(vec3(0,1,0))*2.6+nightSky(normalize(vec3(uD.x,.05,uD.z)))*1.2;
+  vec3 A=textureLod(tSky,vec2(.5,.6),6.).rgb*3.9+nightSky(vec3(0,1,0))*3.0+nightSky(normalize(vec3(uD.x,.05,uD.z)))*1.2;
   vec3 sea=A*vec3(.16,.24,.30);vec3 c=al/PI*(vS*max(nl,0.)+mix(sea,A,.5+.5*n.y));
   c+=al/PI*vS*vec3(1.,.86,.66)*max(-nl,0.)*(.52*sail+.20*uBird);
   c+=al*uMoonC*.05*max(dot(n,uMoon),0.);
@@ -1430,19 +1430,61 @@ SH.lampV=COMMON+VIEW+`layout(location=0) in vec4 aA;layout(location=1) in vec4 a
   float s=max(aA.w/z*uCam.y*uRes.y*.5,1.1);vS=s;gl_PointSize=clamp(s*7.,3.,120.);vC=aB.rgb*aB.w;}`;
 SH.lampF=COMMON+`in vec3 vC;flat in float vS;out vec4 o;void main(){float r=length(gl_PointCoord-.5)*2.;float g=exp(-r*r*30.)*1.6+exp(-r*5.5)*.20;o=vec4(vC*g*smoothstep(1.,.7,r),0);}`;
 // 풍등
-SH.lanV=COMMON+VIEW+`layout(location=0) in vec4 aA;layout(location=1) in vec4 aB;out vec2 vQ;flat out vec3 vB;flat out float vPix;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vec3 r=aA.xyz-vec3(0,uCam.w,0);float z=dot(r,uF);vec2 c=vec2(dot(r,uR),r.y)/z*uCam.y+vec2(0,uCam.z);
-  float s=aA.w/z*uCam.y;vPix=s*uRes.y*.5;float gr=max(1.,1.3/vPix);float a=aB.z,co=cos(a),si=sin(a);vec2 e=mat2(co,si,-si,co)*(q*2.*s*gr);gl_Position=z<1.?vec4(9,9,0,1):vec4((c+e)/vec2(uCam.x,1.),0,1);vQ=q*2.;vB=vec3(aB.x/(gr*gr),aB.y,aB.w);}`;
-SH.lanF=COMMON+`in vec2 vQ;flat in vec3 vB;flat in float vPix;out vec4 o;uniform float uHalf,uTime,uHorY;uniform vec2 uRes;void main(){if(uHalf>.5&&gl_FragCoord.y>uHorY*uRes.y)discard;vec2 q=vQ;
-  float y=q.y,top=smoothstep(.98,.55,y),wd=mix(.52,.76,smoothstep(-.95,.45,y))*sqrt(sat(1.-pow(sat((y-.45)/.53),2.)));float aa=max(.05,1.4/vPix);
-  float in1=smoothstep(wd+aa,wd-aa,abs(q.x))*smoothstep(-.98-aa,-.98+aa,y)*smoothstep(.98+aa,.98-aa,y);
-  float fl=.88+.12*sin(uTime*(7.+3.*vB.y)+vB.y*40.)*sin(uTime*3.1+vB.y*9.);
-  float hot=exp(-dot(vec2(q.x*1.5,y+.72),vec2(q.x*1.5,y+.72))*2.6),x=q.x/max(wd,.05);
-  float rib=1.-.16*smoothstep(.80,1.,abs(sin(x*2.35+1.57)))-.10*smoothstep(.9,1.,abs(sin(y*7.5)));
-  vec3 paper=mix(vec3(1.,.30,.055),vec3(1.,.60,.20),sat(hot*1.2+.25*(1.-y)*.5))*(.34+.42*sqrt(max(0.,1.-x*x))+1.9*hot)*rib;
-  float rim=smoothstep(-.80,-.95,y)*in1;paper=mix(paper,vec3(.35,.10,.02),rim*.7);
-  float r=length(q*vec2(1.,.82));vec3 halo=vec3(1.,.40,.10)*(.070*exp(-r*2.0))*smoothstep(2.,1.3,length(q));
-  o=vec4((paper*in1*1.5+halo)*vB.x*fl,in1*min(1.,vB.x)*.92);}`;
+// aA: 위치, 크기  aB: 밝기, 씨앗, 기울기, 적힌 말(0이면 없음)
+SH.lanV=COMMON+VIEW+`layout(location=0) in vec4 aA;layout(location=1) in vec4 aB;out vec2 vQ;flat out vec4 vB;flat out float vPix;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vec3 r=aA.xyz-vec3(0,uCam.w,0);float z=dot(r,uF);vec2 c=vec2(dot(r,uR),r.y)/z*uCam.y+vec2(0,uCam.z);
+  float s=aA.w/z*uCam.y;vPix=s*uRes.y*.5;float gr=max(1.,1.3/vPix);float a=aB.z,co=cos(a),si=sin(a);vec2 e=mat2(co,si,-si,co)*(q*2.*s*gr);gl_Position=z<1.?vec4(9,9,0,1):vec4((c+e)/vec2(uCam.x,1.),0,1);vQ=q*2.;vB=vec4(aB.x/(gr*gr),aB.y,aB.w,clamp(.12+r.y/length(r)*1.05,.06,.44));}`;
+// 한지 네 폭을 이어 붙인 등. 올려다보는 만큼 아래 입구가 둥글게 열리고, 그 안에 대나무 테와 철사와 불꽃이 보인다
+SH.lanF=COMMON+`in vec2 vQ;flat in vec4 vB;flat in float vPix;out vec4 o;uniform float uHalf,uTime,uHorY;uniform vec2 uRes;uniform sampler2D tN2,tWord;void main(){if(uHalf>.5&&gl_FragCoord.y>uHorY*uRes.y)discard;
+  vec2 q=vQ;float y=q.y,sd=vB.y,aa=max(.016,1.1/vPix),det=smoothstep(6.,17.,vPix),YB=-.78,RB=.50,b=RB*vB.w;
+  float wd=mix(RB,.745,smoothstep(-.86,.42,y))*sqrt(sat(1.-pow(sat((y-.38)/.58),2.3)));
+  float low=YB-b*sqrt(sat(1.-q.x*q.x/(RB*RB)));
+  float body=smoothstep(wd+aa,wd-aa,abs(q.x))*smoothstep(low-aa,low+aa,y)*smoothstep(.96+aa,.96-aa,y);
+  float fl=.92+.08*sin(uTime*(6.+2.*fract(sd))+sd*40.)*sin(uTime*2.7+sd*9.),lean=.05*sin(uTime*2.3+sd*5.)+.025*sin(uTime*5.9+sd);
+  float x=clamp(q.x/max(wd,.03),-1.,1.),th=asin(x*.995),tr=th+(vB.z>.5?1.5708*floor(sd):sd*1.7)+.18*sin(uTime*.17+sd);
+  vec2 f=vec2(q.x-lean*.4,(y-(YB+.10))*.80);float d2=dot(f,f),lit=1.25*exp(-d2*5.)+.62*exp(-d2*1.15)+.20;
+  vec4 n=texture(tN2,vec2(tr*.21+sd*.37,y*.075+sd*.11)),n1=texture(tN2,vec2(tr*.62+sd*.7,y*.44));
+  float fib=1.+det*((n1.b-.35)*.34+(n.g-.5)*.34);                                   // 닥종이 결
+  float cr=sin(tr*13.+n.r*7.)*smoothstep(.10,.85,y)*.13*det;                         // 위로 모이며 잡힌 주름
+  float gd=abs(fract(tr/1.5708)-.5)*1.5708*max(.15,cos(th))*wd,seam=smoothstep(.020+aa,.004,gd)*.30*det;
+  float edge=pow(abs(x),3.2);
+  vec3 pc=mix(vec3(1.,.235,.035),vec3(1.,.45,.10),smoothstep(.22,.62,lit));pc=mix(pc,vec3(1.,.69,.27),smoothstep(.70,1.75,lit));
+  pc*=mix(vec3(1),vec3(.62,.44,.32),edge);
+  vec3 col=pc*lit*fib*(1.+cr)*(1.-seam);
+  if(vB.z>.5&&det>.01){vec2 u=vec2(th*.60/.50+.5,1.-(y+.40)/1.0);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)col*=1.-vec3(.80,.88,.92)*texture(tWord,vec2((vB.z-1.+u.x)*.125,u.y)).a*det;}
+  // 열린 입구
+  vec2 e=vec2(q.x/RB,(y-YB)/b);float E=length(e),dr=(E-1.)*E/max(length(vec2(e.x/RB,e.y/b)),.01),mouth=smoothstep(aa,-aa,dr);
+  vec3 in_=mix(vec3(1.,.42,.09)*.80,vec3(1.,.62,.22)*1.30,smoothstep(.9,-1.,e.y))*(.80+.35*exp(-dot(e,e)*2.));
+  float wire=min(abs(e.x*.80+e.y*.60)*RB,abs(e.x*-.72+e.y*.69)*RB);in_*=1.-.55*smoothstep(.014+aa*.6,.002,wire*mix(1.,vB.w,.6))*det;
+  col=mix(col,in_,mouth);
+  vec2 g=vec2(q.x-lean*sat((y-YB)*5.),y-YB);float ty=sat((g.y+.055)/.34),tw=.072*sqrt(ty)*(1.-ty)*2.6;            // 불꽃
+  float flame=smoothstep(tw+aa*.6,tw*.30,abs(g.x))*smoothstep(0.,.10,ty)*smoothstep(1.,.80,ty);
+  col+=vec3(1.,.80,.44)*flame*mix(.55,2.6,mouth)*smoothstep(3.,9.,vPix);
+  float hoop=smoothstep(.021+aa*.7,.021-aa*.7,abs(dr))*step(y,YB+b+.05)*mix(.55,1.,det);col=mix(col,mix(vec3(.20,.065,.014),vec3(.50,.20,.045),sat(e.y*.5+.5)),hoop*.86);
+  body=max(body,hoop);
+  float h=length((q-vec2(0,-.18))*vec2(1.,.84));vec3 halo=vec3(1.,.38,.09)*.085*exp(-h*1.9)*smoothstep(2.,1.1,length(q));
+  o=vec4((col*body*1.22+halo*(1.-body))*vB.x*fl,body*min(1.,vB.x)*.95);}`;
 
+/*SIGN<*/
+// 달마다 떠오르는 구름 그림. tSign: R 부푼 높이, G 가는 선, B 몸통. 낮에는 뭉게구름, 밤에는 잔별이 잇는 그림이 된다
+SH.signV=COMMON+VIEW+`uniform vec4 uSg;out vec2 vQ;out vec2 vN;void main(){vec2 q=(vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.)*1.5;vQ=q;vN=uSg.xy+q*uSg.zw;gl_Position=vec4(vN,0,1);}`;
+SH.signF=COMMON+VIEW+`in vec2 vQ,vN;out vec4 o;uniform sampler2D tSign,tN2;uniform float uSk,uSs;
+vec4 art(vec2 q){return texture(tSign,vec2(.5+.5*q.x,.5-.5*q.y));}
+void main(){
+  vec2 w=texture(tN2,vQ*.10+uSs+uTime*.0011).rg-.5,f=texture(tN2,vQ*.31+uSs*1.7-uTime*.0016).gr-.5;float g=(texture(tN2,vQ*.55+uSs*.6+w*.08).g-.5)*.8+(texture(tN2,vQ*.34+uSs*.9+f*.06).a-.5)*.7,un=1.-uSk;
+  vec2 q=vQ+w*(.032+.55*un)+f*(.046+.20*un)+g*.052;vec4 m=art(q);
+  float lod=.5+3.*un,b=mix(m.b,textureLod(tSign,vec2(.5+.5*q.x,.5-.5*q.y),lod+2.).b,.40+.55*un),wisp=max(b,m.g*.80*(1.-b)),n=f.x*.9+g*.55;
+  float a=smoothstep(.16+.44*un,.92+.22*un,wisp+n*(1.05+.2*un)*(1.-.40*b))*mix(mix(.46,.84,sat(m.r*1.05+n*1.5)),.95,uNight)*smoothstep(0.,.35,uSk);
+  // 햇빛 쪽으로 조금 옮겨 본 높이와 견주어 볕 든 쪽과 그늘을 가른다
+  vec2 l=normalize(vec2(dot(uSun,uR),uSun.y+.12)+1e-4);float h0=m.r+n*.42,h1=art(q+l*.10).r+(texture(tN2,(vQ+l*.10)*.31+uSs*1.7-uTime*.0016).g-.5)*.40+g*.2,lit=sat(.56+1.7*(h0-h1));
+  vec3 d=rayOf(ndc(vN*.5+.5));d.y=max(d.y,.01);d=normalize(d);float mu=dot(d,uSun);
+  vec3 amb=textureLod(tSky,vec2(.5,.62),5.).rgb*1.5+textureLod(tSky,vec2(.25,.2),5.).rgb*.5,ambN=nightSky(vec3(0,1,0))*1.7+uMoonC*.03,clear=skyAll(normalize(vec3(d.x,d.y+.25,d.z)));
+  vec3 c=sunT(5.,uSun.y+.045)*uSunI*(.045+.20*lit*lit)*(1.+.9*pow(sat(mu),6.))+amb*(.35+.45*lit)+ambN*(.7+.5*lit);
+  float line=m.g*smoothstep(.2,.8,b);c*=1.-.62*line*(1.-.7*uNight);
+  float gap=smoothstep(.02,.42,textureLod(tSign,vec2(.5+.5*vQ.x,.5-.5*vQ.y),6.).r+w.x*.25)*smoothstep(1.48,1.0,max(abs(vQ.x),abs(vQ.y)))*uSk*.46*(1.-.6*uNight);
+  a*=mix(.96,.62,uNight);
+  float tw=.72+.28*sin(uTime*1.7+w.x*60.+vQ.x*9.);vec3 glow=vec3(1.,.86,.60)*max(uNight,max(.12*smoothstep(.10,.0,uSun.y),.55*smoothstep(.02,-.06,uSun.y)))*uSk*(m.g*.85*tw+.15*b*(1.-b)*4.);
+  o=vec4(c*a+clear*gap*(1.-a)+glow,a+gap*(1.-a));}`;
+/*>SIGN*/
 SH.down=COMMON+`in vec2 vUv;out vec4 o;uniform sampler2D tA;uniform vec2 uT;uniform float uFirst;void main(){vec2 t=uT;vec4 s=vec4(0);
   vec3 a=texture(tA,vUv+t*vec2(-1,-1)).rgb,b=texture(tA,vUv+t*vec2(1,-1)).rgb,c=texture(tA,vUv+t*vec2(-1,1)).rgb,d=texture(tA,vUv+t).rgb,e=texture(tA,vUv).rgb;
   if(uFirst>.5){a=min(a,60.);b=min(b,60.);c=min(c,60.);d=min(d,60.);e=min(e,60.);vec4 w=1./(1.+vec4(lum(a),lum(b),lum(c),lum(d)));float we=1./(1.+lum(e));o=vec4((a*w.x+b*w.y+c*w.z+d*w.w+e*we*2.)/(w.x+w.y+w.z+w.w+we*2.),1);}
@@ -1513,7 +1555,7 @@ function makeSky(canvas,starData){
   const P={};for(const k of ['trans','ms','sky','noise3','noise2','wave','land','cloud','down','up','fxr','final'])P[k]=prog(VS,SH[k]);
   P.scene=prog(VSV,SH.scene);P.sea=prog(VSV,SH.sea);
   P.star=prog(SH.starV,SH.starF);P.trail=prog(SH.trailV,SH.trailF);P.fire=prog(SH.fireV,SH.fireF);P.smoke=prog(SH.smokeV,SH.smokeF);P.snow=prog(SH.snowV,SH.snowF);
-  P.obj=prog(SH.objV,SH.objF);P.quad=prog(SH.quadV,SH.quadF);P.lamp=prog(SH.lampV,SH.lampF);P.lan=prog(SH.lanV,SH.lanF);
+  P.obj=prog(SH.objV,SH.objF);P.quad=prog(SH.quadV,SH.quadF);P.lamp=prog(SH.lampV,SH.lampF);P.lan=prog(SH.lanV,SH.lanF);P.sign=prog(SH.signV,SH.signF);
 
   const fixed={};let S=null,cur=0,frame=0,lastSky='',lastLand='',prevCam=null,reset=1;
   function init(){
@@ -1521,6 +1563,7 @@ function makeSky(canvas,starData){
     fixed.trans=target(256,64);full(P.trans,fixed.trans);G.tTrans=fixed.trans;
     fixed.ms=target(32,32);full(P.ms,fixed.ms);G.tMS=fixed.ms;
     fixed.sky=target(384,192,{mip:true});G.tSky=fixed.sky;
+    G.tWord=tex(512,128,{fmt:U8,mip:true});
     fixed.n2=target(512,512,{mip:true,wrap:gl.REPEAT,aniso:4});full(P.noise2,fixed.n2);mips(fixed.n2);G.tN2=fixed.n2;
     const N=80,n3=tex(N,N,{d:N,fmt:U8,mip:true,wrap:gl.REPEAT}),f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.viewport(0,0,N,N);gl.bindVertexArray(vao);
     for(let z=0;z<N;z++){gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,n3.t,0,z);use(P.noise3,{uZ:(z+.5)/N});gl.drawArrays(gl.TRIANGLES,0,3)}
@@ -1598,7 +1641,8 @@ function makeSky(canvas,starData){
     const tail=st.lights.length/6;if(st.night>.01||tail>PLANETS.length+BOATS.length+13){G.uDeep=st.deep;gl.blendFunc(gl.ONE,gl.ONE);gl.bindBuffer(gl.ARRAY_BUFFER,fixed.starBuf);fixed.starTail.set(st.lights);gl.bufferSubData(gl.ARRAY_BUFFER,fixed.starN*24,fixed.starTail);use(P.star);gl.bindVertexArray(fixed.starVao);const s0=st.night>.01?0:fixed.starN;gl.drawArrays(gl.POINTS,s0,fixed.starN+tail-s0);
       if(st.trail>.004&&st.night>.01){use(P.trail,{uTrail:st.trail});gl.vertexAttribDivisor(0,1);gl.vertexAttribDivisor(1,1);gl.drawArraysInstanced(gl.LINE_STRIP,0,10,fixed.starN);gl.vertexAttribDivisor(0,0);gl.vertexAttribDivisor(1,0)}}
     gl.bindVertexArray(vao);
-    gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);many('lan',st.lans,{uHalf:0,uHorY:0});
+    gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);if(st.sign){const g=st.sign;if(fixed.signOf!==g.art){fixed.signOf=g.art;if(fixed.sign)drop(fixed.sign);fixed.sign=tex(512,512,{fmt:U8,mip:true,data:signInk(g.art)});mips(fixed.sign)}use(P.sign,{tSign:fixed.sign,uSg:g.at,uSk:g.k,uSs:g.seed});gl.drawArrays(gl.TRIANGLE_STRIP,0,4)} // 그 달의 구름 그림
+    many('lan',st.lans,{uHalf:0,uHorY:0});
     if(st.shells.length){
       // 불꽃은 따로 그린다. 바다가 비추는 하늘과 넓은 빛 번짐에 섞이면 화면 전체의 푸른빛이 죽기 때문이다
       to(S.fx);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.blendFunc(gl.ONE,gl.ONE);
@@ -1618,7 +1662,8 @@ function makeSky(canvas,starData){
     gl.disable(gl.BLEND);
     full(P.final,null,{tA:S.sea,tB:S.bl[0],uBloom:st.bloom*(1-st.spread)/(1-st.spread**7)*1.12,uTint:st.tint,uShade:st.shade,uVeil:st.veil,uSeaGlow:st.night,uHor:.5+.5*c.y0,uRes:[canvas.width,canvas.height],uPix:[1/S.w,1/S.h],uUp:canvas.height/S.h});
   }
-  return{gl,init,resize,render,get textN(){return fixed.textN},ready:()=>{const e=gl.getExtension('KHR_parallel_shader_compile');return !e||jobs.every(o=>gl.getProgramParameter(o.p,e.COMPLETION_STATUS_KHR))},stale:()=>{reset=1},
+  const ink=c=>{gl.bindTexture(gl.TEXTURE_2D,G.tWord.t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,c);mips(G.tWord)};
+  return{gl,init,resize,render,ink,get textN(){return fixed.textN},ready:()=>{const e=gl.getExtension('KHR_parallel_shader_compile');return !e||jobs.every(o=>gl.getProgramParameter(o.p,e.COMPLETION_STATUS_KHR))},stale:()=>{reset=1},
     probe(){const b=new Float32Array(4),o=target(1,1);const t=G.tSky;to(o);use(P.down,{tA:t,uT:[.25,.25],uFirst:0});gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,3);gl.readPixels(0,0,1,1,gl.RGBA,gl.FLOAT,b);drop(o);return[...b]}};
 }
 /* 별 목록(6등성까지의 밝은 별 위치·밝기·색): d3-celestial 자료, © 2015 Olaf Frohn, BSD-3-Clause */
@@ -1775,7 +1820,7 @@ const KINDS={
 /* 장소마다 놓이는 것: [이름, 가로 화면의 자리(-1~1)와 거리(m), 세로 화면의 자리와 거리].
    화면이 넓든 좁든 양 끝에서 잘리지 않도록 화면 속 자리로 적고, 거기서 방위를 구한다. 해는 가로 .20, 세로 -.30에서 뜬다 */
 const SETS={
-  '간절곶':[['light',-.52,205,-.50,330],['bridge',-.04,3000,.10,5600],['buoy',-.24,92,.14,120],['farm',.40,185],['stack',.80,215,.66,330]],
+  '간절곶':[['light',-.52,205,-.50,330],['bridge',-.04,3000,.10,5600],['buoy',.34,92,.14,120],['farm',-.10,190],['stack',.80,215,.66,330]],
   '호미곶':[['hand',.215,135,-.28,200],['pier',-.56,290],['light',.70,215,.52,330],['buoy',-.12,96,.14,130]],
   '해운대':[['bridge',-.42,3000,-.02,5600],['isles',.60,760,.56,1500],['buoy',-.12,92,.10,120]],
   '정동진':[['pav',-.52,205,-.52,360],['buoy',.36,92,.14,120],['stack',.74,205,.62,340]],
@@ -1871,13 +1916,13 @@ function life(L,t,dt){
   // 풍등: 자정 10분 전부터 하나씩 늘어난다
   const lans=[],jump=Math.abs(t-lifeT)>30e3;lifeT=t;
   if(md>0&&ACT.lan>.004&&(!past||t-END<9e5)){LANS.forEach((n,i)=>{
-      const z=mix(62,430,Math.pow(rnd1(i+900),1.25))*c.f/1.45*(tall?.8:1),vy=mix(1.5,2.5,n.r),lifeS=Math.min(170,(z*1.15/c.f+14)/vy);
+      const z=mix(54,430,Math.pow(rnd1(i+900),1.25))*c.f/1.45*(tall?.8:1),vy=mix(1.5,2.5,n.r),lifeS=Math.min(170,(z*1.15/c.f+14)/vy);
       if(!past&&md<n.g){n.born=null;return}
       if(n.born===null){if(past&&!jump&&n.g<.97)return;n.born=clock-(jump||calm?rnd1(i+700)*lifeS:0);n.k=0;n.h=c.head}
       let age=clock-n.born;if(age>lifeS){if(past&&t-END>42e4)return;n.born+=lifeS;n.k++;n.h=c.head;age=clock-n.born;if(age>lifeS){n.born=clock;age=0}}
       const s=i+n.k*171,x0=(rnd1(s+1100)*2-1)*1.12*z*c.asp/c.f,x=x0+Math.sin(age*.13+n.r*9)*2.5+age*.42*(rnd1(s+1300)-.2),p=from(n.h??c.head,x,.8+vy*age+.012*age*age*.3,z);
       const br=smooth(0,2.5,age)*(1-.55*smooth(lifeS*.6,lifeS,age))*(past?Math.exp(-(t-END)/5e5):1)*(past?1-.85*smooth(.52,.36,Math.abs(x/z*c.f/c.asp))*smooth(.10,.25,(vy*age-c.h)/z*c.f):1);
-      lans.push({z,v:[...p,mix(.95,1.25,n.r)*(1+.0011*z),br*1.25*ACT.lan,n.r*7+i,.13*Math.sin(age*.7+i),0]})})
+      lans.push({z,v:[...p,mix(1.25,1.7,n.r)*(1+.0011*z)*(tall?.8:1),br*1.15*ACT.lan,n.r*7+i,.10*Math.sin(age*.7+i),z<95?1+i%8:0]})})
   }else if(!ACT.on)LANS.forEach(n=>{n.born=null});
   myLanterns(L,t,lans);lans.sort((a,b)=>b.z-a.z);quads.sort((a,b)=>b.z-a.z);
   return{objs,quads:quads.flatMap(q=>q.v),lamps,lans:lans.flatMap(q=>q.v),bt,bn:slot,bd,lp,lc,mood:ACT.mood*(past?md*.5:smooth(0,1,md)*.9*(calm?1:1+.06*Math.sin(clock*1.7)))};
@@ -1919,7 +1964,7 @@ function sheet(q){
   const tall=penW<penH,big=bigOf(),maxW=penW*(tall?.88:.90)*penK,G=[];let y=0,at=.2;
   q.lines.forEach(([text,k,tint],n)=>{
     const F=sizeOf(big,k),sp=F*.27,words=text.split(' ').map(w=>{const g=[...w].map(c=>inkOf(c,F,k,tint));return{g,l:g.reduce((a,b)=>a+b.adv,0)}});
-    const out=[[]];let l=0;for(const w of words){if(l&&l+sp+w.l>maxW){out.push([]);l=0}out[out.length-1].push(w);l+=(l?sp:0)+w.l}
+    const out=[[]];let l=0;for(const w of words){if(l&&l+sp+w.l>(!tall&&q.m!=null&&k>=.8?maxW*.69:maxW)){out.push([]);l=0}out[out.length-1].push(w);l+=(l?sp:0)+w.l}
     if(out.length===2){ // 두 줄이면 길이를 비슷하게
       const tot=a=>a.reduce((s,w)=>s+w.l+sp,-sp);while(out[0].length>1&&tot(out[1])+sp+out[0][out[0].length-1].l<tot(out[0]))out[1].unshift(out[0].pop())}
     if(n){at+=.55;y+=big*penK*(tint===undefined&&k<.8?.34:.16)}
@@ -1958,18 +2003,18 @@ function prepare(q){if(!q||!penW)return;const big=bigOf();for(const [text,k,tint
    s는 자정까지 남은 초. 모든 장면이 s만으로 정해져서 늦게 열어도 그 순간부터 이어진다.
    달마다 [큰 줄, 작은 줄, 마지막 12초에 보일 짧은 말, 출처들]. 날짜와 수치는 출처의 기사에서 확인했다 */
 const MONTHS=[
-  ['쿠키 하나 사려고 추위 속에 줄을 섰어요','두쫀쿠는 점심 전에 다 팔렸어요','두쫀쿠',[['마이데일리','https://www.mydaily.co.kr/page/view/2026011123094868500'],['메트로신문','https://www.metroseoul.co.kr/article/20260126500443']]],
-  ['7년 동안 웃게 해 줘서 고마워요','2월 13일, 충주맨 김선태 주무관이 사직 인사를 했어요','충주맨의 사직',[['서울신문','https://m.seoul.co.kr/news/2026/02/13/20260213500187'],['톱스타뉴스','https://www.topstarnews.net/news/articleView.html?idxno=15968822'],['한국경제TV','https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202602130352']]],
-  ['오래 기다린 일곱 명이 한 무대에 섰어요','3월 21일, BTS가 광화문에서 노래했어요','광화문의 BTS',[['코리아넷','https://www.korean-culture.org/koreanet/view.do?seq=1054049'],['헤럴드경제','https://biz.heraldcorp.com/article/10699810']]],
+  ['쿠키 하나 사려고 추위 속에 줄을 섰어요','1월, 두쫀쿠가 점심 전에 다 팔린 가게도 있었어요','두쫀쿠',[['마이데일리','https://www.mydaily.co.kr/page/view/2026011123094868500'],['네이트 뉴스','https://news.nate.com/view/20260105n22563']]],
+  ['영화가 끝나고도 한참 단종을 이야기했어요','2월 21일, ‘왕과 사는 남자’가 관객 500만 명을 넘었어요','왕과 사는 남자',[['스포츠경향','https://sports.khan.co.kr/article/202602221728003/'],['아시아경제','https://view.asiae.co.kr/article/2026022117275915906']]],
+  ['오래 기다린 일곱 명이 한 무대에 섰어요','3월 21일, BTS가 3년 5개월 만에 다 같이 공연했어요','광화문의 BTS',[['코리아넷','https://www.korean-culture.org/koreanet/view.do?seq=1054049'],['뉴시스','https://mobile.newsis.com/view/NISX20260321_0003558227']]],
   ['밤하늘의 달이 조금 가까워 보였어요','4월 11일, 사람이 54년 만에 달을 돌고 왔어요','아르테미스 2호',[['경향신문','https://www.khan.co.kr/article/202604110912001'],['아이뉴스24','https://www.inews24.com/view/1959302']]],
-  ['별것 아닌 한마디에 다 같이 웃었어요','5월 22일, ‘거제 야호’의 리센느가 거제 홍보대사가 됐어요','거제 야호',[['부산일보','https://mobile.busan.com/view/busan/view.php?code=2026091618003413726'],['위키트리','https://www.wikitree.co.kr/articles/1182401']]],
-  ['혹시나 하는 마음으로 경우의 수를 셌어요','6월 28일, 월드컵 32강 문턱에서 멈췄어요','월드컵',[['YTN','https://www.ytn.co.kr/_ln/0107_202606281331571314'],['경기일보','https://www.kyeonggi.com/article/20260628580039']]],
-  ['늘 있던 동네 마트가 그리운 여름이었어요','7월 13일, 홈플러스 67곳이 함께 임시 휴업했어요','쉬어 간 마트',[['뉴시스','https://www.newsis.com/view/NISX20260713_0003706750'],['한국경제TV','https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202607130082']]],
-  ['물 많이 마시라는 말이 인사가 됐어요','8월 2일, 양산은 42.5도까지 올랐어요','뜨거웠던 여름',[['기상청','https://www.kma.go.kr/download_02/ellinonewsletter_2026_08.pdf'],['YTN','https://www.ytn.co.kr/_ln/0108_202609031604240315']]],
-  ['다들 상어 한 마리의 안부를 궁금해했어요','9월 18일 부산 북항에 온 ‘부캉이’, 160만 명 넘게 보러 갔어요','상어 부캉이',[['톱스타뉴스','https://www.topstarnews.net/news/articleView.html?idxno=16254177'],['시빅뉴스','https://www.civicnews.com/news/articleView.html?idxno=40528']]],
+  ['‘거제 야호’ 한마디에 많이 웃었어요','5월 22일, 리센느가 거제시 홍보대사가 됐어요','거제 야호',[['부산일보','https://mobile.busan.com/view/busan/view.php?code=2026091618003413726'],['위키트리','https://www.wikitree.co.kr/articles/1182401']]],
+  ['혹시나 하는 마음으로 경우의 수를 셌어요','6월 28일, 한국은 월드컵 32강에 오르지 못했어요','월드컵',[['YTN','https://www.ytn.co.kr/_ln/0107_202606281331571314'],['경기일보','https://www.kyeonggi.com/article/20260628580039']]],
+  ['금요일 밤이면 같은 드라마를 기다렸어요','7월 25일, ‘김부장’이 최고 시청률 27.1%로 끝났어요','드라마 김부장',[['스타뉴스','https://www.starnewskorea.com/broadcast-drama/2026/07/26/2026072608244390752'],['네이트 연예','https://m.news.nate.com/view/20260726n02285']]],
+  ['긴 바다를 건너 집으로 가는 이야기를 봤어요','8월 5일 개봉한 ‘오디세이’를 천만 명 넘게 봤어요','오디세이',[['이투데이','https://m.etoday.co.kr/news/view/2622308'],['매일신문','https://www.imaeil.com/page/view/2026100513065738337']]],
+  ['상어 한 마리의 안부를 자꾸 물었어요','9월 18일 온 ‘부캉이’, 북항에 160만 명 넘게 모였어요','상어 부캉이',[['톱스타뉴스','https://www.topstarnews.net/news/articleView.html?idxno=16254177'],['시빅뉴스','https://www.civicnews.com/news/articleView.html?idxno=40528']]],
   ['다 같이 숫자를 세며 하늘을 올려다봤어요','10월 7일, 누리호가 다섯 번째 발사에 성공했어요','누리호',[['파이낸셜뉴스','https://www.fnnews.com/news/202610071523538889'],['머니투데이','https://www.mt.co.kr/tech/2026/10/07/2026100712582640831']]],
-  ['혼자 힘으로 애쓴 시간을 믿고 싶었어요','11월 19일 수능, AI 안경 부정행위를 막으려 안경까지 검사했어요','AI 안경과 수능',[['전자신문','https://www.etnews.com/20261119000444'],['헤럴드경제','https://biz.heraldcorp.com/article/10943084']]],
-  ['마지막 비행기가 무사히 내려앉았어요','12월 16일, 아시아나가 38년 비행을 마쳤어요','마지막 비행',[['ㅍㅍㅅㅅ','https://www.ppss.kr/news/articleView.html?idxno=327018'],['뉴스에스','https://news-s.kr/articles/L261216094225ae1b']]]];
+  ['저마다의 자리에서 끝까지 애썼어요','11월 19일 수능, 안경까지 꼼꼼히 살핀 시험이었어요','수능 날',[['전자신문','https://www.etnews.com/20261119000444'],['헤럴드경제','https://biz.heraldcorp.com/article/10943084']]],
+  ['색동 날개에 잘 가라고 인사했어요','12월 16일, 아시아나가 38년 운항을 마쳤어요','색동 날개',[['연합뉴스','https://www.koreancenter.or.kr/news/articleView.html?idxno=1455228'],['코리아타임스','https://koreatimes.co.kr/southkorea/20261217/asiana-airlines-ends-38-year-journey-with-final-flight']]]];
 const leftS=t=>(END-t)/1000,telling=()=>sim.mode==='live'||sim.mode==='rec'||sim.mode==='ten'||sim.mode==='run';
 const Y0=532,YM=16,Y1=Y0-12*YM; // 1월이 시작되는 때, 한 달의 길이, 12월이 끝나는 때
 
@@ -1992,14 +2037,64 @@ function yearLights(t,L,o){ // 별 목록 끝에 열세 개를 더한다(열둘�
   const g=on&&!ACT.on?12-s:0;put(0,.27,g>1?-2.2-.42*Math.min(11,g):40);
 }
 
+/*SIGN<*/
+/* 달마다 하늘에 떠오르는 구름 그림: x는 뭉게구름 몸통, L은 얕은 골과 잔별이 될 가는 선. 512칸 종이에 그린다.
+   그림을 바꾸려면 SIGNS의 이름만 바꾸면 된다 */
+const SIGNS=['cookie','door','gate','moon','echo','football','tv','greek','shark','rocket','pencil','plane'];
+const SIGN_ART=(()=>{
+  const T=Math.PI*2,dot=(c,a,b,r)=>{c.beginPath();c.arc(a,b,r,0,T);c.fill()},dots=(c,...v)=>v.forEach(p=>dot(c,...p)),oval=(c,a,b,rx,ry,t=0)=>{c.beginPath();c.ellipse(a,b,rx,ry,t,0,T);c.fill()};
+  const ln=(c,w,...p)=>{c.lineWidth=w;c.beginPath();c.moveTo(...p[0]);p.slice(1).forEach(q=>q.length>2?c.bezierCurveTo(...q):c.lineTo(...q));c.stroke()},poly=(c,...p)=>{c.beginPath();c.moveTo(...p[0]);p.slice(1).forEach(q=>q.length>2?c.bezierCurveTo(...q):c.lineTo(...q));c.closePath();c.fill()};
+  const arc=(c,w,a,b,r,s,e)=>{c.lineWidth=w;c.beginPath();c.arc(a,b,r,s,e);c.stroke()},cut=(c,f)=>{c.globalCompositeOperation='destination-out';f();c.globalCompositeOperation='source-over'};
+  const turn=(cs,a,b,t,f)=>{cs.forEach(c=>{c.save();c.translate(a,b);c.rotate(t)});f();cs.forEach(c=>c.restore())};
+  const roof=(x,L,y,top,bot,h)=>{poly(x,[256-top,y],[256+top,y],[256+top+8,y+h*.55,256+bot*.82,y+h*.80,256+bot,y+h*.62],[256+bot-6,y+h],[256-bot+6,y+h],[256-bot,y+h*.62],[256-bot*.82,y+h*.80,256-top-8,y+h*.55,256-top,y]);for(let i=-5;i<=5;i++)ln(L,5,[256+i*top*.18,y+12],[256+i*bot*.165,y+h*.80])};
+  return{
+    cookie(x,L){dot(x,250,268,196);cut(x,()=>dots(x,[430,118,74],[352,72,46],[462,212,48]));dots(x,[424,92,17],[468,142,12],[446,44,9]);dots(L,[178,196,23],[276,238,20],[186,322,25],[300,346,23],[232,418,17],[116,262,16],[366,284,19],[236,142,15],[384,370,14])},
+    door(x,L){turn([x,L],256,262,0,()=>{[x,L].forEach(c=>{c.scale(.86,.86);c.translate(-256,-262)});poly(x,[120,92],[200,106,312,106,392,92],[404,112],[420,160,452,196,500,214],[494,238],[400,224,112,224,18,238],[12,214],[60,196,92,160,108,112]);ln(L,9,[124,112],[204,126,308,126,388,112]);for(let i=-6;i<=6;i++)ln(L,8,[256+i*20,130],[256+i*23,158,256+i*28,188,256+i*34,212]);poly(x,[84,222],[428,222],[428,264],[84,264]);ln(L,7,[92,246],[420,246]);x.fillRect(112,256,42,222);x.fillRect(358,256,42,222);x.fillRect(100,466,66,18);x.fillRect(346,466,66,18);poly(x,[166,276],[212,292],[212,452],[166,470]);poly(x,[346,276],[300,292],[300,452],[346,470]);ln(L,6,[189,292],[189,452]);ln(L,6,[323,292],[323,452]);poly(x,[0,344],[100,344],[100,372],[0,372]);poly(x,[412,344],[512,344],[512,372],[412,372]);x.fillRect(4,378,96,100);x.fillRect(412,378,96,100);[[26,404],[62,412],[40,446],[80,450],[438,408],[476,402],[452,446],[490,444]].forEach(([a,b])=>dot(L,a,b,8))})},
+    gate(x,L){const c=256,eave=(yr,yt,yb,hw,rw)=>{poly(x,[c-hw,yt],[c-hw+34,yt+2,c-rw-26,yr+12,c-rw,yr],[c-rw*.4,yr+9,c+rw*.4,yr+9,c+rw,yr],[c+rw+26,yr+12,c+hw-34,yt+2,c+hw,yt],[c+hw-22,yt+22,c+hw*.62,yb,c+hw*.45,yb],[c-hw*.45,yb],[c-hw*.62,yb,c-hw+22,yt+22,c-hw,yt]);ln(L,8,[c-hw+22,yt+16],[c-hw*.62,yb-6,c-hw*.5,yb-5,c-hw*.4,yb-5],[c+hw*.4,yb-5],[c+hw*.5,yb-5,c+hw*.62,yb-6,c+hw-22,yt+16]);for(let i=-7;i<=7;i++)ln(L,4,[c+i*rw*.135,yr+17],[c+i*hw*.105,yb-15])};poly(x,[c-172,150],[c+172,150],[c+146,184],[c+146,232],[c-146,232],[c-146,184]);poly(x,[c-190,232],[c+190,232],[c+164,262],[c+164,290],[c-164,290],[c-164,262]);eave(104,122,166,216,112);eave(198,206,246,238,150);x.fillRect(c-184,284,368,30);x.fillRect(c-198,306,396,100);x.fillRect(12,330,488,76);cut(x,()=>[[c,36,366],[c-118,28,370],[c+118,28,370]].forEach(([a,r,y])=>{x.beginPath();x.arc(a,y,r,Math.PI,T);x.lineTo(a+r,420);x.lineTo(a-r,420);x.fill()}));for(let i=-4;i<=4;i++)L.fillRect(c+i*39-9,289,18,14);ln(L,7,[c-184,312],[c+184,312]);for(let i=-3;i<=3;i++)ln(L,5,[c+i*42,180],[c+i*42,196]);for(let i=-4;i<=4;i++)ln(L,5,[c+i*36,260],[c+i*36,278]);ln(L,6,[16,340],[c-204,340]);ln(L,6,[c+204,340],[496,340])},
+    moon(x,L){dot(x,214,226,176);cut(x,()=>dot(x,290,184,150));dots(L,[92,262,17],[142,336,13],[210,372,10],[78,196,9],[120,214,7]);for(let i=0;i<15;i++){const u=i/14,a=2.7-u*2.35;dot(L,250+Math.cos(a)*226*(1+.02*i/14),270+Math.sin(a)*206,4+3.2*u)}turn([x,L],452,318,.55,()=>{poly(x,[-16,-34],[16,-34],[36,20],[-36,20]);oval(x,0,20,36,12);ln(L,6,[-26,4],[26,4])})},
+    echo(x,L){poly(x,[24,474],[110,352],[150,300],[176,268,196,268,216,296],[258,356],[300,300],[322,276,340,276,358,304],[488,474]);ln(L,9,[150,322],[176,346],[196,324],[222,350]);ln(L,9,[298,326],[322,350],[342,328],[366,346]);ln(x,30,[194,276],[194,214]);dot(x,194,172,25);ln(x,14,[196,226],[236,214],[222,180]);[[52,0],[104,1],[156,2]].forEach(([r,i])=>arc(x,17-i*2,226,166,r+26,-.78,.42))},
+    football(x,L){dot(x,256,256,206);const pent=(a,b,r,t)=>{L.beginPath();for(let i=0;i<5;i++)L.lineTo(a+Math.cos(t+i*T/5)*r,b+Math.sin(t+i*T/5)*r);L.closePath();L.fill()};pent(256,256,66,-T/4);for(let i=0;i<5;i++){const a=-T/4+i*T/5,c=Math.cos(a),s=Math.sin(a),b=a+T/10,e=a-T/10,V=[256+c*132,256+s*132];ln(L,10,[256+c*62,256+s*62],V);L.beginPath();const w=[[.21,186],[.0,132],[-.21,186],[-.13,204],[.13,204]];w.forEach(([d,r])=>L.lineTo(256+Math.cos(a+d)*r,256+Math.sin(a+d)*r));L.closePath();L.fill();ln(L,9,[256+Math.cos(a+.21)*186,256+Math.sin(a+.21)*186],[256+Math.cos(b)*150,256+Math.sin(b)*150]);ln(L,9,[256+Math.cos(a-.21)*186,256+Math.sin(a-.21)*186],[256+Math.cos(e)*150,256+Math.sin(e)*150])}},
+    tv(x,L){x.beginPath();x.roundRect?x.roundRect(60,172,392,268,46):x.rect(60,172,392,268);x.fill();ln(x,16,[244,176],[150,54]);ln(x,16,[268,176],[372,40]);dots(x,[150,54,16],[372,40,16]);ln(x,24,[136,436],[116,478]);ln(x,24,[376,436],[396,478]);ln(L,12,[122,206],[90,206,88,220,88,306],[88,392,90,406,122,406],[300,406],[332,406,334,392,334,306],[334,220,332,206,300,206],[122,206]);arc(L,10,394,240,24,0,T);arc(L,10,394,312,24,0,T);[362,384,406].forEach(y=>ln(L,8,[368,y],[420,y]));arc(L,13,168,268,29,0,T);arc(L,13,254,268,29,0,T);ln(L,11,[197,262],[204,254,218,254,225,262]);ln(L,10,[139,262],[124,254]);ln(L,10,[283,262],[298,254]);poly(L,[196,318],[226,318],[219,336],[203,336]);poly(L,[204,340],[218,340],[230,382],[211,396],[192,382])},
+    greek(x,L){ln(x,15,[262,350],[262,48]);ln(x,15,[116,84],[408,84]);poly(x,[122,92],[402,92],[448,150,448,216,406,274],[330,256,196,256,122,274],[158,216,158,150,122,92]);poly(x,[34,214],[52,300,90,322,150,326],[388,326],[438,320,452,268,440,206],[470,176,500,196,490,226],[496,330,452,396,396,402],[136,402],[70,396,30,320,34,214]);for(let i=0;i<8;i++){ln(x,9,[142+i*36,376],[112+i*36,452]);ln(L,7,[146+i*36,352],[146+i*36,366])}ln(L,8,[92,342],[430,342]);ln(L,8,[214,98],[238,150,238,214,214,256]);ln(L,8,[314,98],[342,150,342,214,314,256]);ln(L,8,[148,176],[430,176]);dot(L,452,300,9);ln(x,12,[30,468],[70,448,96,488,140,468],[184,448,210,488,254,468],[298,448,324,488,368,468],[412,448,438,488,482,468])},
+    shark(x,L){poly(x,[24,258],[70,190,170,170,262,176],[340,180,392,222,428,240],[488,150],[474,250],[494,338],[428,276],[366,322,266,352,176,336],[100,324,44,300,24,258]);poly(x,[208,190],[244,150,256,110,290,74],[288,130,300,166,322,204]);poly(x,[186,318],[196,372,216,406,254,436],[252,390,262,350,282,322]);dot(L,96,232,11);[150,168,186].forEach(a=>ln(L,8,[a,220],[a-10,244,a-10,268,a,290]));ln(L,8,[44,280],[74,284,96,290,116,278]);ln(L,7,[220,300],[300,300,360,284,410,262])},
+    rocket(x,L){turn([x,L],346,150,.48,()=>{poly(x,[0,-142],[34,-104,40,-60,40,-24],[40,96],[-40,96],[-40,-24],[-40,-60,-34,-104,0,-142]);poly(x,[-38,46],[-78,112],[-38,100]);poly(x,[38,46],[78,112],[38,100]);ln(L,8,[-38,-42],[38,-42]);ln(L,8,[-38,40],[38,40]);dot(L,0,-4,14);poly(x,[-22,106],[22,106],[0,172])});dots(x,[262,306,24],[240,336,32],[210,366,40],[168,396,48],[118,426,52],[66,452,44],[222,416,38],[166,452,40],[268,350,20],[112,470,34]);dots(L,[440,60,6],[466,210,5],[238,96,6],[180,190,5],[96,300,5],[420,320,5])},
+    pencil(x,L){turn([x,L],256,256,.78,()=>{x.fillRect(-46,-190,92,318);x.fillRect(-46,-240,92,40);poly(x,[-46,132],[46,132],[8,232],[-8,232]);ln(L,9,[-46,-194],[46,-194]);ln(L,9,[-46,130],[-24,112],[0,130],[24,112],[46,130]);ln(L,7,[-16,-176],[-16,104]);ln(L,7,[16,-176],[16,104]);poly(L,[-19,202],[19,202],[7,234],[-7,234])});ln(x,12,[62,470],[140,452,190,486,290,462]);dots(L,[96,120,8],[150,70,6],[70,210,6],[430,400,7],[380,452,6])},
+    plane(x,L){turn([x,L],264,256,-.26,()=>{[x,L].forEach(c=>c.scale(.92,.92));poly(x,[-216,2],[-190,-34,-60,-36,60,-36],[150,-36,226,-14,234,8],[230,30,150,36,60,36],[-60,36,-170,28,-216,2]);poly(x,[-206,-8],[-232,-112],[-188,-112],[-118,-26]);poly(x,[-198,10],[-250,48],[-218,54],[-130,22]);poly(x,[44,10],[-52,164],[-6,164],[118,20]);poly(x,[70,-28],[18,-116],[50,-116],[132,-28]);oval(x,14,82,34,14);for(let i=0;i<13;i++)dot(L,-118+i*22,-9,6);ln(L,8,[188,-14],[214,-8]);[0,1,2,3].forEach(i=>ln(L,7,[-219+i*7,-96+i*22],[-184+i*18,-96+i*22]));ln(L,7,[60,26],[-14,146])});ln(x,9,[24,430],[90,414]);ln(x,9,[60,470],[150,446])}
+  };
+})();
+// 그림을 흐리게 부풀린 높이(R), 가는 선(G), 몸통(B)으로 나눠 담는다
+function signInk(name){
+  const N=512,mk=()=>{const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle=x.strokeStyle='#fff';x.lineCap=x.lineJoin='round';x.lineWidth=9;return x},x=mk(),L=mk(),out=new Uint8Array(N*N*4);
+  try{SIGN_ART[name](x,L)}catch{x.clearRect(0,0,N,N);L.clearRect(0,0,N,N)}const read=c=>{const d=c.getImageData(0,0,N,N).data,o=new Float32Array(N*N);for(let i=0;i<o.length;i++)o[i]=d[i*4+3];return o};
+  const soft=(s,r,times)=>{let a=Float32Array.from(s),b=new Float32Array(N*N);const go=(p,q)=>{for(let k=0;k<times;k++){for(let y=0;y<N;y++){let v=0;for(let i=-r;i<N;i++){if(i+r<N)v+=a[y*p+(i+r)*q];if(i-r-1>=0)v-=a[y*p+(i-r-1)*q];if(i>=0)b[y*p+i*q]=v/(2*r+1)}}[a,b]=[b,a]}};go(N,1);go(1,N);return a};
+  const body=read(x),R=soft(body,15,2),B=soft(body,4,2),G=soft(read(L),1,1);
+  for(let i=0;i<N*N;i++){out[i*4]=R[i];out[i*4+1]=G[i];out[i*4+2]=B[i];out[i*4+3]=255}return out;
+}
+// 글자와 위쪽 단추를 비켜 오른쪽 하늘에 앉힌다. 두 숨에 걸쳐 피어나고, 다음 달이 오기 전에 풀려 사라진다
+function signAt(t,asp){
+  const s=leftS(t);if(!telling()||s>Y0||s<=Y1)return null;const i=Math.min(11,Math.floor((Y0-s)/YM)),w=Y0-s-i*YM,k=smooth(.5,3.4,w)*(1-smooth(13.0,15.7,w));if(k<.004)return null;
+  const tall=asp<1,H=stage.clientHeight||720,h=tall?Math.min(.13,.30*asp):.265*clamp(asp/1.75,.62,1),hw=h/asp;
+  return{art:SIGNS[i],k,seed:i*.137+.05,at:[(tall?.95:.97)-hw+(w-8)*.0010,1-152/H-h,hw,h]};
+}
+/*>SIGN*/
+
 /* 고마운 분들께 띄우는 풍등 */
 const THANKS=[[274,263,'지금도 누군가는 일하고 있어요'],[262,250,'밤새 응급실을 지키는 사람'],[249,237,'불이 난 곳으로 뛰어드는 소방관'],[236,224,'첫차를 몰고 새벽을 여는 기사님'],[223,211,'모두 잠든 거리를 쓰는 환경미화원'],[210,196,'그리고 올 한 해를 견뎌 낸 당신, 고마워요']];
-const spot=(i,s,tall)=>{const a=(THANKS[i][1]+1.2)-s,k=i-1;return a<0?null:{a,x:(tall?[-.62,.60,-.34,.36,0]:[-.60,.58,-.36,.36,.02])[k]+.018*Math.sin(a*.23+i),y:mix(-.30,(tall?[.02,.10,.26,.33,.44]:[.16,.26,.40,.48,.58])[k],1-Math.exp(-a*.055))+.012*Math.sin(a*.5+i)}};
-function myLanterns(L,t,lans){
+// 풍등에 먹으로 적은 말. 앞의 다섯은 고마운 분들께, 나머지는 멀리서 떠오르는 등에 적는다
+const WISH=['건강','감사','안녕','온기','행복','소망','웃음','평안'];
+let inked=false;
+function inkWishes(){
+  if(inked||!penReady||!sky)return;inked=true;
+  const draw=()=>{const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';x.font=`700 52px "Gowun Batang",${SANS}`;x.lineJoin='round';x.lineWidth=2.2;x.fillStyle=x.strokeStyle='#000';
+    WISH.forEach((w,i)=>[...w].forEach((ch,j)=>{x.save();x.translate(i*64+32+(j?-1:1),36+j*56);x.rotate((rnd1(i*2+j+40)-.5)*.08);x.fillText(ch,0,0);x.strokeText(ch,0,0);x.restore()}));sky.ink(c)};
+  Promise.resolve(document.fonts?.load('700 52px "Gowun Batang"',WISH.join(''))).catch(()=>{}).then(draw).catch(()=>{});
+}
+const spot=(i,s,tall)=>{const a=(THANKS[i][1]+1.2)-s,k=i-1;return a<0?null:{a,x:(tall?[-.62,.60,-.34,.36,0]:[-.62,.60,-.42,.41,.02])[k]+.018*Math.sin(a*.23+i),y:mix(-.30,(tall?[.37,.35,.48,.46,.56]:[.30,.24,.50,.44,.64])[k],1-Math.exp(-a*.080))+.012*Math.sin(a*.5+i)}};
+function myLanterns(L,t,lans){inkWishes();
   const c=L.cam,s=leftS(t),tall=c.asp<1;if(!telling()||s>THANKS[0][0]||s<-40||calm)return;
   const F=[sind(c.head),0,cosd(c.head)],R=[cosd(c.head),0,-sind(c.head)],go=s<=0?-s:0;
   for(let i=1;i<THANKS.length;i++){const p=spot(i,s,tall);if(!p)continue;const z=52+i*5,x=p.x+go*.010*Math.sign(p.x||1),y=p.y+go*.022,X=x*c.asp/c.f*z,Y=c.h+(y-c.y0)/c.f*z;
-    if(ACT.lan>.01)lans.push({z,v:[F[0]*z+R[0]*X,Y,F[2]*z+R[2]*X,tall?1.9:2.5,ACT.lan*1.45*smooth(0,2,p.a)*(1-smooth(28,40,go)),i*2.3,.09*Math.sin(p.a*.7+i),0]})}
+    if(ACT.lan>.01)lans.push({z,v:[F[0]*z+R[0]*X,Y,F[2]*z+R[2]*X,(tall?2.4:4.0)*(i===5?1.2:1),ACT.lan*1.25*smooth(0,2,p.a)*(1-smooth(28,40,go)),i*2.3,.07*Math.sin(p.a*.7+i),i]})}
 }
 
 /* 하늘에 적히는 말: a초 남았을 때 쓰기 시작해 b초 남았을 때 다 흩어진다. to는 흩어진 빛이 모이는 자리 */
@@ -2206,7 +2301,7 @@ function draw(ts){
   const day=smooth(-9,6,L.alt),amb=mix(.016,.42,day);
   const still=!calm&&stir<.02&&L.cam.head===lastCam;lastCam=L.cam.head;
   const lv=life(L,t,dt);penFrame(t);
-  sky.render({...L,still,...lv,time:clock%3600,fl,fc,shells,smoke:sm.map(v=>v*.40+amb*.6),lights:lights(t,L),
+  sky.render({...L,still,...lv,sign:signAt(t,cv.width/cv.height),time:clock%3600,fl,fc,shells,smoke:sm.map(v=>v*.40+amb*.6),lights:lights(t,L),
     wind:[clock*.034+(t-END)/1000*.00055,-clock*.021-(t-END)/1000*.0003],cover:mix(mix(.62,.52,L.night),.40,ACT.on?1-clamp(ACT.lan):0),sea:ACT.sea,deep:ACT.deep,trail:ACT.trail,rg:RG,rn:rings(L),ro:RO,veil:narrow.matches?smooth(-5,2,L.alt):0,
     blend:calm?.35:(still?.12:.075)+stir,steps:lean?26:q<.85?34:42,
     snow:Math.round(ACT.snow*(calm?160:lean?260:420)*mix(.42,1,1-smooth(-2,8,L.alt))*(yr?season(yr.u)[0]:1)),snowC:table(SNOWC,L.alt).map((v,i)=>yr?v*season(yr.u)[1][i]:v),spread:mix(.86,.70,L.night),bloom:table([[-12,.52],[-2,.25],[6,.15],[30,.11]],L.alt),tint:[ACT.tint,ACT.tint,ACT.tint],shade:table([[-10,.25],[4,.35],[30,.42]],L.alt)});
@@ -2245,7 +2340,7 @@ function words(){
     $('when').textContent=yr&&yr.u>=0?`2026년 ${ampm(yr.ms)}의 하늘`:ampm(t)+(sim.mode==='live'||sim.mode==='rec'?'':telling()&&Date.now()>=END?' 다시 보기':isTen?' 미리 보기':' 하늘 미리 보기');
     $('sunline').textContent=a.alt>-.27?`해 고도 ${Math.max(0,a.alt).toFixed(1)}°, ${d}`:`해는 지평선 아래 ${(-a.alt).toFixed(1)}°, ${d}`;
     if(document.activeElement!==$('at')||sim.mode!=='hold')$('at').value=Math.round(clamp((t-span[0])/(span[1]-span[0]))*1e4);
-    $('at').setAttribute('aria-valuetext',ampm(t));
+    $('at').setAttribute('aria-valuetext',ampm(t));$('at').style.setProperty('--orb',a.alt>6?'#ffd98a':a.alt>-3?'#ffab62':'#dfe9ff'); // 낮에는 해, 밤에는 달
     $('back').hidden=sim.mode==='live';$('next').hidden=sim.mode!=='ten'&&!(sim.mode==='run'&&now()<END-14e3);const busy=sim.mode!=='live'&&narrow.matches||isTen&&telling(),over=Date.now()>=END;$('flow').hidden=busy;$('last90').hidden=$('rec').hidden=$('rec9').hidden=$('ten').hidden=busy||!tools;$('again').hidden=busy||!over;$('write').hidden=!tools&&!over;$('tools').hidden=busy||!HOSTED;
     if(locked()!==wasLocked)layMarks();
     // 일찍 온 사람에게 다시 올 때를 알려 준다. 한국 밖에서 보면 한국 시간이라고 적는다
