@@ -751,7 +751,7 @@ SH.snowV=COMMON+VIEW+`uniform float uPx,uTurn;uniform vec3 uSnowC;out vec3 vC;fl
   float y=fract(h.y-uTime*sp*.62/(2.*H)),x=fract(h.x+uTime*(.42+.25*sp)/(2.*Wd)+.02*sin(uTime*.7*sp+id)-uTurn*z/(2.*Wd));
   vec3 p=vec3((x*2.-1.)*Wd+sin(uTime*1.1*sp+id*2.)*.12,(y*2.-1.)*H+.3,z);
   gl_Position=vec4(p.x/z*uCam.y/uCam.x,p.y/z*uCam.y+uCam.z,0,1);
-  float rad=.0085*(.6+.8*h.x)/z*uCam.y*uRes.y*.5,co=abs(1./z-1./9.)*7.*uPx;co=min(co,3.4*uPx);vB=sat(co/5.);float s=rad+co;gl_PointSize=clamp(s*2.,1.6,34.*uPx);
+  float rad=.0085*(.6+.8*h.x)/z*uCam.y*uRes.y*.5,co=abs(1./z-1./9.)*7.*uPx;co=min(co,2.2*uPx);vB=sat(co/5.);float s=rad+co;gl_PointSize=clamp(s*2.,1.6,34.*uPx);
   float al=min(1.,rad*rad/(s*s)*2.6);vec3 d=rayOf(gl_Position.xy*vec2(uCam.x,1.));vC=uSnowC*(1.+5.*pow(sat(dot(d,uSun)),14.)*step(0.,uSun.y))*al;}`;
 SH.snowF=COMMON+`in vec3 vC;flat in float vB;out vec4 o;void main(){float r=length(gl_PointCoord-.5)*2.;float a=mix(exp(-r*r*3.),smoothstep(1.,.78,r)*(.75+.25*r),vB);o=vec4(vC*a*smoothstep(1.,.9,r),0);}`;
 
@@ -784,7 +784,7 @@ SH.quadV=COMMON+VIEW+`layout(location=0) in vec4 aA;layout(location=1) in vec4 a
 // aA: 위치, 폭  aB: 그림 칸  aE: 높이, 바닥 여백, 흐림 거리, 물에 뜬 것인지
 void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);vec3 r=aA.xyz-vec3(0,uCam.w,0);float z=dot(r,uF);vec2 c=vec2(dot(r,uR),r.y)/z*uCam.y+vec2(0,uCam.z);
   vec2 s=vec2(aA.w*(q.x-.5),aE.x*(q.y-aE.y))/z*uCam.y;gl_Position=z<1.?vec4(9,9,0,1):vec4((c+s)/vec2(uCam.x,1.),0,1);vQ=q;vUv2=aB.xy+q*aB.zw;vE=aE;vD=normalize(r);}`;
-SH.quadF=COMMON+VIEW+`in vec2 vQ,vUv2;flat in vec4 vE;flat in vec3 vD;out vec4 o;uniform sampler2D tObj,tN2;void main(){vec4 c=texture(tObj,vUv2);if(c.a<.004||vQ.y>.97)discard;c.rgb*=2.;
+SH.quadF=COMMON+VIEW+`in vec2 vQ,vUv2;flat in vec4 vE;flat in vec3 vD;out vec4 o;uniform sampler2D tObj,tN2;void main(){vec4 c=texture(tObj,vUv2,-.6);if(c.a<.004||vQ.y>.97)discard;c.rgb*=2.;
   if(vE.w>.5){float h=(vQ.y-vE.y)*vE.x,n=texture(tN2,vec2(vQ.x*vE.x*.021+uTime*.011,uTime*.017)).a-.5;float k=smoothstep(-.06,.10,h-n*vE.w*1.5-.05*vE.w);c*=k;
     if(vE.w>1.5){float f=smoothstep(1.7,.1,h-n*2.6)*k*smoothstep(.30,.62,texture(tN2,vec2(vQ.x*3.1+uTime*.01,h*.10-uTime*.03)).a);c.rgb=mix(c.rgb,(textureLod(tSky,vec2(.5,.5),6.).rgb*1.4+nightSky(vec3(0,1,0))*2.)*c.a,f*.75);}}
   float ae=1.-exp(-vE.z);vec3 hz=skyAll(normalize(vec3(vD.x,.012,vD.z)));o=vec4(mix(c.rgb,hz*c.a,ae),c.a);}`;
@@ -813,9 +813,19 @@ SH.fxr=COMMON+`in vec2 vUv;out vec4 o;uniform sampler2D tA;void main(){vec3 c=te
 SH.up=COMMON+`in vec2 vUv;out vec4 o;uniform sampler2D tA;uniform vec2 uT;uniform float uK;void main(){vec3 s=texture(tA,vUv).rgb*4.;
   s+=(texture(tA,vUv+uT*vec2(1,0)).rgb+texture(tA,vUv-uT*vec2(1,0)).rgb+texture(tA,vUv+uT*vec2(0,1)).rgb+texture(tA,vUv-uT*vec2(0,1)).rgb)*2.;
   s+=texture(tA,vUv+uT).rgb+texture(tA,vUv-uT).rgb+texture(tA,vUv+uT*vec2(1,-1)).rgb+texture(tA,vUv+uT*vec2(-1,1)).rgb;o=vec4(s/16.*uK,1);}`;
-SH.final=COMMON+`in vec2 vUv;out vec4 o;uniform sampler2D tA,tB,tFx;uniform float uFxOn,uFxA;uniform vec2 uRes;uniform float uBloom,uFrame,uShade,uVeil,uHor,uSeaGlow;uniform vec3 uTint;
+SH.final=COMMON+`in vec2 vUv;out vec4 o;uniform sampler2D tA,tB,tFx;uniform float uFxOn,uFxA;uniform vec2 uRes;uniform float uBloom,uFrame,uShade,uVeil,uHor,uSeaGlow;uniform vec3 uTint;uniform vec2 uPix;uniform float uUp;
+// 풍경을 화면 크기로 키울 때 뭉개지지 않게: 부드러운 곡선으로 사이를 메우고, 이웃한 칸의 밝기 안에서만 또렷하게 한다
+vec3 soft(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}
+vec3 back(vec3 c){return c/max(1.-max(c.r,max(c.g,c.b)),1e-4);}
+vec3 crisp(vec2 uv){vec2 p=uv/uPix-.5,i=floor(p),f=p-i,c=(i+.5)*uPix;
+  vec3 s;if(uUp>1.03){vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,m=c+w2/w12*uPix,a=c-uPix,z=c+2.*uPix;
+    vec4 t=vec4(soft(texture(tA,vec2(m.x,m.y)).rgb),1.)*w12.x*w12.y+vec4(soft(texture(tA,vec2(m.x,a.y)).rgb),1.)*w12.x*w0.y+vec4(soft(texture(tA,vec2(a.x,m.y)).rgb),1.)*w0.x*w12.y+vec4(soft(texture(tA,vec2(z.x,m.y)).rgb),1.)*w3.x*w12.y+vec4(soft(texture(tA,vec2(m.x,z.y)).rgb),1.)*w12.x*w3.y;s=t.rgb/t.a;}
+  else s=soft(texture(tA,uv).rgb);
+  vec3 n=soft(texture(tA,uv+vec2(0,uPix.y)).rgb),e=soft(texture(tA,uv+vec2(uPix.x,0)).rgb),u=soft(texture(tA,uv-vec2(0,uPix.y)).rgb),w=soft(texture(tA,uv-vec2(uPix.x,0)).rgb),o=soft(texture(tA,uv).rgb);
+  vec3 lo=min(o,min(min(n,e),min(u,w))),hi=max(o,max(max(n,e),max(u,w)));
+  return back(clamp(s+(s-(n+e+u+w)*.25)*mix(.5,.8,sat((uUp-1.)/.5))*mix(1.,.15,sat((uUp-1.6)/.9)),lo,hi));}
 vec3 aces(vec3 v){v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v;vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.432951)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
-void main(){vec4 a4=texture(tA,vUv);vec3 c=a4.rgb,b=texture(tB,vUv).rgb;float bk=uBloom*(1.-.62*uSeaGlow*smoothstep(uHor+.012,uHor-.03,vUv.y));c=c*(1.-uBloom*.5)+b*bk;if(uFxOn>.5)c+=texture(tFx,vUv).rgb*(1.-uFxA)*(1.-sat(a4.a));
+void main(){vec4 a4=texture(tA,vUv);vec3 c=crisp(vUv),b=texture(tB,vUv).rgb;float bk=uBloom*(1.-.62*uSeaGlow*smoothstep(uHor+.012,uHor-.03,vUv.y));c=c*(1.-uBloom*.5)+b*bk;if(uFxOn>.5)c+=texture(tFx,vUv).rgb*(1.-uFxA)*(1.-sat(a4.a));
   vec2 q=(vUv-.5)*vec2(1.,.9);c*=1.-dot(q,q)*.42;c*=uTint;
   c*=1.-uShade*smoothstep(.42,.0,vUv.y);
   float vz=smoothstep(uHor+.015,uHor-.07,vUv.y)*uVeil;vz=max(vz,.85*smoothstep(.17,.03,vUv.y));c=mix(c,c*.62/(1.+lum(c)*1.05),vz); // 글자가 놓이는 바다는 번쩍임을 눌러 준다
@@ -966,7 +976,7 @@ function makeSky(canvas,starData){
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
     for(let i=S.bl.length-1;i>0;i--)full(P.up,S.bl[i-1],{tA:S.bl[i],uT:[1/S.bl[i].w,1/S.bl[i].h],uK:st.spread});
     gl.disable(gl.BLEND);
-    full(P.final,null,{tA:S.sea,tB:S.bl[0],uBloom:st.bloom*(1-st.spread)/(1-st.spread**7)*1.12,uTint:st.tint,uShade:st.shade,uVeil:st.veil,uSeaGlow:st.night,uHor:.5+.5*c.y0,uRes:[canvas.width,canvas.height]});
+    full(P.final,null,{tA:S.sea,tB:S.bl[0],uBloom:st.bloom*(1-st.spread)/(1-st.spread**7)*1.12,uTint:st.tint,uShade:st.shade,uVeil:st.veil,uSeaGlow:st.night,uHor:.5+.5*c.y0,uRes:[canvas.width,canvas.height],uPix:[1/S.w,1/S.h],uUp:canvas.height/S.h});
   }
   return{gl,init,resize,render,get textN(){return fixed.textN},ready:()=>{const e=gl.getExtension('KHR_parallel_shader_compile');return !e||jobs.every(o=>gl.getProgramParameter(o.p,e.COMPLETION_STATUS_KHR))},stale:()=>{reset=1},
     probe(){const b=new Float32Array(4),o=target(1,1);const t=G.tSky;to(o);use(P.down,{tA:t,uT:[.25,.25],uFirst:0});gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,3);gl.readPixels(0,0,1,1,gl.RGBA,gl.FLOAT,b);drop(o);return[...b]}};
@@ -982,8 +992,10 @@ const table=(T,x)=>{let i=0;while(i<T.length-2&&x>T[i+1][0])i++;const a=T[i],b=T
 const slim=matchMedia('(max-width:820px) and (min-height:481px)'),narrow={get matches(){return tall||slim.matches}};
 let tall=false; // 세로 녹화
 // 그 순간을 함께 맞도록, 자정 전에는 마지막 10분과 새해를 미리 보여 주지 않는다. 주소 끝에 #rec을 붙이면 녹화용 단추가 나온다
-const HOSTED=false,LIM=END-606e3;let tools=location.hash==='#rec';
+const HOSTED=false,LIM=END-606e3,DAWN=END+6.5*HOUR;let tools=location.hash==='#rec';
 const locked=()=>!tools&&Date.now()<END;
+// 자정 전에는 밤 11시 50분에서 새해 첫 새벽으로 건너뛴다. 사이의 시간은 그때 함께 본다
+const skip=(a,b,e)=>{const A=Math.min(a,b),B=Math.max(a,b),gap=locked()&&A<=LIM&&B>=DAWN?DAWN-LIM:0;let t=mix(A,B-gap,a<b?e:1-e);return t>LIM&&gap?t+gap:t};
 const two=n=>String(n).padStart(2,'0');
 let place=PLACES[0];try{place=PLACES.find(p=>p.n===localStorage.getItem('sky-place'))||place}catch{}
 
@@ -998,7 +1010,7 @@ const DAY0=Date.UTC(2026,11,30,21),kstDay=ms=>Math.floor((ms+KST)/864e5)*864e5-K
 let span,marks,wasLocked;
 function layMarks(){
   const t=Date.now();
-  wasLocked=locked();span=t<END+9*HOUR&&t>=DAY0?[DAY0,wasLocked?END:END+9*HOUR]:[kstDay(t),kstDay(t)+24*HOUR];
+  wasLocked=locked();span=t<END+9*HOUR&&t>=DAY0?[DAY0,END+9*HOUR]:[kstDay(t),kstDay(t)+24*HOUR];
   marks=[];
   for(let d=kstDay(span[0]);d<span[1];d+=24*HOUR){
     const r=crossing(d+4*HOUR,d+11*HOUR,place),s=crossing(d+14*HOUR,d+21*HOUR,place);
@@ -1019,7 +1031,7 @@ const DIRS=['북','북동','동','남동','남','남서','서','북서'];
 function go(t,then='hold'){Object.assign(sim,{from:now(),to:t,then,mode:'move',p:0});poke()}
 function live(){if(sim.mode==='live')return;if(Math.abs(now()-Date.now())<2*MIN){sim.mode='live'}else go(Date.now(),'live');poke()}
 function advance(dt,alt,raw){
-  if(sim.mode==='move'){sim.p+=calm?1:dt/2.6;if(sim.then==='live')sim.to=Date.now();if(sim.p>=1){sim.t=sim.to;sim.mode=sim.then;sim.since=performance.now()}else{const e=sim.p<.5?4*sim.p**3:1-(2-2*sim.p)**3/2;sim.t=mix(sim.from,sim.to,e)}}
+  if(sim.mode==='move'){sim.p+=calm?1:dt/2.6;if(sim.then==='live')sim.to=Date.now();if(sim.p>=1){sim.t=sim.to;sim.mode=sim.then;sim.since=performance.now()}else{const e=sim.p<.5?4*sim.p**3:1-(2-2*sim.p)**3/2;sim.t=skip(sim.from,sim.to,e)}}
   else if(sim.mode==='rec'){sim.t=now();if(sim.t>=REC1)endRec()}
   else if(sim.mode==='run'){sim.t+=Math.min(1000,raw);if(sim.t>END+38e3)live()}
   else if(sim.mode==='ten'){const s=(END-sim.t)/1000;sim.t+=Math.min(200,raw)*mix(1,s>Y0+1?4:s>Y1?3:3.6,smooth(96,108,s));if(s<95){sim.mode='run';sim.since=performance.now()}}
@@ -1027,7 +1039,8 @@ function advance(dt,alt,raw){
     const near=sim.t-END,slow=near>-10500&&near<16000,late=near>-6e5&&near<=-10500;
     const rate=slow?1:late?60:3600*(Math.abs(alt)<7?.16:Math.abs(alt)<14?.34:.85);
     const nx=sim.t+dt*1000*rate;sim.t=near<-6e5&&nx>END-6e5?END-6e5:near<-10500&&nx>END-10500?END-10500:nx;
-    if(sim.t>=span[1]||(sim.t>END+9*HOUR)||locked()&&sim.t>=LIM)live();
+    if(locked()&&sim.t>=LIM&&sim.t<DAWN)sim.t=DAWN;
+    if(sim.t>=span[1]||(sim.t>END+9*HOUR))live();
   }
   // 진짜 자정이 다가오면 무엇을 보고 있든 지금으로 돌아온다
   if(sim.mode!=='live'&&sim.mode!=='rec'&&sim.then!=='live'&&Date.now()<END&&END-Date.now()<(tools?95e3:603e3))live();
@@ -1504,18 +1517,25 @@ function opening(p){ // p: 자정부터 흐른 초
   showAt=p;return p<20.5;
 }
 /* 화면 크기와 화질 */
-const cv=$('view');let sky=null,q=.8,top=1,slow=0,fast=0,lastResize=0,dirty=true,failed=false;
+// q: 풍경을 그리는 촘촘함(화면 한 칸에 몇 칸). 그림판 자체는 늘 화면 크기이고, 풍경은 마지막에 또렷하게 키워 얹는다
+const cv=$('view');let sky=null,q=.9,lean=0,dirty=true,failed=false;
+const cssScale=()=>Math.min(devicePixelRatio||1,2);
 function fit(){
-  const w=stage.clientWidth,h=stage.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w||!h)return;
-  let s=d*q;const cap=Math.sqrt(1.7e6/(w*h));s=Math.min(s,cap);
-  const W=Math.max(160,Math.round(w*s)),H=Math.max(160,Math.round(h*s));
-  if(cv.width!==W||cv.height!==H||dirty){cv.width=W;cv.height=H;sky.resize(W,H,q<.62?.42:.5);dirty=false}
+  const w=stage.clientWidth,h=stage.clientHeight,d=cssScale();if(!w||!h)return;
+  const out=Math.min(d,Math.sqrt(3.2e6/(w*h))),s=Math.min(d*q,out,Math.sqrt(2.1e6/(w*h)));
+  const W=Math.max(160,Math.round(w*out)),H=Math.max(160,Math.round(h*out)),w2=Math.max(160,Math.round(w*s)),h2=Math.max(160,Math.round(h*s));
+  if(cv.width!==W||cv.height!==H||dirty){cv.width=W;cv.height=H;sky.resize(w2,h2,lean?.38:q<.7?.5:.58);dirty=false}
 }
-function adapt(ms){ // 느리면 해상도를 낮추고, 여유가 이어지면 다시 올린다
-  if(performance.now()-lastResize<1200)return;
-  if(ms>24){slow+=ms>150?5:ms>60?2.5:1;fast=0}else{slow=Math.max(0,slow-.5);fast=ms<18.5?fast+1:0}
-  if(slow>14&&q>.34){q=Math.max(.34,q*(ms>60?.68:.84));top=Math.min(top,q*1.1);dirty=true;slow=0;fast=0;lastResize=performance.now()}
-  else if(fast>300&&q<top){q=Math.min(top,q*1.15);dirty=true;fast=0;lastResize=performance.now()}
+// 느리면 덜 촘촘하게, 여유가 이어지면 다시 촘촘하게. 잠깐 버벅인 것에는 흔들리지 않도록 마흔다섯 장면의 가운데 값으로 본다
+let took=[],quick=0,patience=5,raisedAt=-1e9,calmFrom=0;
+function adapt(ms){
+  const T=performance.now();if(T<calmFrom)return;took.push(ms);if(took.length<45&&!(took.length>=8&&Math.min(...took)>90))return;
+  const m=took.sort((a,b)=>a-b)[took.length>>1],d=cssScale();took=[];const set=(v,l=lean)=>{q=v;lean=l;dirty=true;calmFrom=T+900;quick=0};
+  if(m>26){quick=0;if(T-raisedAt<15e3)patience=Math.min(400,patience*8);
+    const low=(m>60&&lean?.42:m>36?.62:.74)/d,to=Math.max(low,q*clamp(Math.sqrt(21/m),.7,.92));
+    if(to<q-.01)set(to);else if(m>36&&!lean)set(q,1)}
+  else if(m<19&&++quick>=patience&&(q<1||lean)){raisedAt=T;lean?set(q,0):set(Math.min(1,q*1.12))}
+  else if(m>=19)quick=0;
 }
 
 /* 한 장면 그리기 */
@@ -1523,13 +1543,13 @@ let lastSec=null,prev=0,lastT=0,calmAt=0,stir=0,lastCam=0;
 function draw(ts){
   requestAnimationFrame(draw);
   if(calm&&!(ts-calmAt>1500||sim.mode==='move'||dirty))return;calmAt=ts;
-  const raw=ts-prev;prev=ts;const dt=Math.min(.1,raw/1000)||0;if(raw<4000)adapt(raw);
+  const raw=ts-prev;prev=ts;const dt=Math.min(.1,raw/1000)||0;if(raw<4000)adapt(raw);else took=[];
   if(dirty)fit();if(!cv.width)return;
   clock+=calm?0:dt;advance(dt,view.alt??0,raw);
   const t=now(),yr=yearSky(t),sec=Math.ceil((END-t)/1000);if(sec!==lastSec){lastSec=sec;words()} // 초가 바뀌는 바로 그 장면에 숫자도 바꾼다
   ACT=acting(t,cv.width/cv.height);const L=look(t,cv.width,cv.height,yr,dt),st=yr?END+(yr.tod-24)*HOUR:t,speed=Math.abs(st-lastT)/HOUR/Math.max(dt,.004);if(Math.abs(st-lastT)>.4*HOUR)sky.stale();lastT=st;view=L;night0=L.night;if(ACT.sun)stir=Math.max(stir,.42);stir=Math.max(stir*Math.exp(-dt*5),clamp(speed*1.6,0,.7));
   const past=(t-END)/1000;
-  if(past>=0&&past<8.5*3600)party(past,L.alt);else if(past<0){entered=clock+1;shotN=0;nextShot=0;if(calm)shells=[]}
+  if(past>=0&&past<8.5*3600&&!locked())party(past,L.alt);else if(past<0){entered=clock+1;shotN=0;nextShot=0;if(calm)shells=[]}
   shells=shells.filter(s=>!s.jet);prelude(t);
   shells=shells.filter(s=>(s.age=calm?1.5:clock-s.born)<(s.type===9?s.life:s.type<5?Math.max(9,s.life*1.1):s.life*1.1));
   const lit=shells.filter(s=>s.type!==9&&s.age>=0&&(!s.jet||s.seed<16)).map(s=>{const i=(s.jet?.16+.10*(s.r-17)/20:s.type===5?1.1*Math.max(0,1-s.age/s.life):(s.r/120)**1.5*Math.exp(-s.age*1.15)*1.7);return{i,s}}).sort((a,b)=>b.i-a.i).slice(0,4);
@@ -1540,8 +1560,8 @@ function draw(ts){
   const lv=life(L,t,dt);penFrame(t);
   sky.render({...L,still,...lv,time:clock%3600,fl,fc,shells,smoke:sm.map(v=>v*.40+amb*.6),lights:lights(t,L),
     wind:[clock*.034+(t-END)/1000*.00055,-clock*.021-(t-END)/1000*.0003],cover:mix(mix(.62,.52,L.night),.40,ACT.on?1-clamp(ACT.lan):0),sea:ACT.sea,deep:ACT.deep,trail:ACT.trail,rg:RG,rn:rings(L),ro:RO,veil:narrow.matches?smooth(-5,2,L.alt):0,
-    blend:calm?.35:(still?.12:.075)+stir,steps:q<.6?26:q<.85?34:42,
-    snow:Math.round(ACT.snow*(calm?160:q<.6?260:420)*mix(.42,1,1-smooth(-2,8,L.alt))*(yr?season(yr.u)[0]:1)),snowC:table(SNOWC,L.alt).map((v,i)=>yr?v*season(yr.u)[1][i]:v),spread:mix(.92,.70,L.night),bloom:table([[-12,.62],[-2,.42],[6,.30],[30,.24]],L.alt),tint:[ACT.tint,ACT.tint,ACT.tint],shade:table([[-10,.25],[4,.35],[30,.42]],L.alt)});
+    blend:calm?.35:(still?.12:.075)+stir,steps:lean?26:q<.85?34:42,
+    snow:Math.round(ACT.snow*(calm?160:lean?260:420)*mix(.42,1,1-smooth(-2,8,L.alt))*(yr?season(yr.u)[0]:1)),snowC:table(SNOWC,L.alt).map((v,i)=>yr?v*season(yr.u)[1][i]:v),spread:mix(.86,.70,L.night),bloom:table([[-12,.52],[-2,.25],[6,.15],[30,.11]],L.alt),tint:[ACT.tint,ACT.tint,ACT.tint],shade:table([[-10,.25],[4,.35],[30,.42]],L.alt)});
 }
 // 1년을 되돌아볼 때 흩날리는 것: 겨울 눈, 봄 꽃잎, 가을 잎. [양, 빛깔]
 const season=u=>u<2.4?[1-smooth(1.6,2.3,u),[1,1,1]]:u<5?[1.5*smooth(2.6,3.1,u)*(1-smooth(4.0,4.6,u)),[2.1,1.0,1.35]]:u<10.8?[1.2*smooth(8.6,9.2,u)*(1-smooth(10.1,10.7,u)),[2.6,1.05,.22]]:[smooth(10.8,11.4,u),[1,1,1]];
@@ -1556,7 +1576,9 @@ const setMode=m=>{if(m===mode)return;mode=m;$('party').hidden=m!=='party';$('cou
 function words(){
   const t=now(),left=END-t;story(t);soundscape(t);
   const s=Math.ceil(left/1000);
-  if(s>0){
+  if(s<=0&&locked()){ // 미리 보는 첫 해돋이: 그 하늘의 시각만 보여 준다
+    setMode('count');const d=new Date(t+KST),txt=d.getUTCHours()+':'+two(d.getUTCMinutes());if(isTen||shown!==txt){isTen=false;stage.classList.remove('ten','tell','minute','final','opening','sans');shown=txt;$('head').textContent='2027년의 첫 해돋이';$('clock').innerHTML=[...txt].map(c=>c===':'?'<u>:</u>':`<i>${c}</i>`).join('');$('left').textContent=ampm(t)}
+  }else if(s>0){
     setMode('count');const ten=s<=600,h=s/3600|0,txt=(ten?[]:[h>99?''+h:two(h)]).concat(two((s/60|0)%60),two(s%60)).join(':');
     stage.classList.toggle('sans',ten);if(ten!==isTen){isTen=ten;stage.classList.toggle('ten',ten)}stage.classList.toggle('tell',ten&&telling());
     const g=ten?(telling()?moodAt(t):1-left/6e5):0;if(Math.abs(g-shownG)>.002){shownG=g;stage.style.setProperty('--g',g.toFixed(3))}
@@ -1579,9 +1601,9 @@ function words(){
     $('back').hidden=sim.mode==='live';$('next').hidden=sim.mode!=='ten'&&!(sim.mode==='run'&&now()<END-14e3);const busy=sim.mode!=='live'&&narrow.matches||isTen&&telling(),over=Date.now()>=END;$('flow').hidden=busy;$('last90').hidden=$('rec').hidden=$('rec9').hidden=$('ten').hidden=busy||!tools;$('again').hidden=busy||!over;$('write').hidden=!tools&&!over;$('tools').hidden=busy||!HOSTED;
     if(locked()!==wasLocked)layMarks();
     // 일찍 온 사람에게 다시 올 때를 알려 준다. 한국 밖에서 보면 한국 시간이라고 적는다
-    const wait=LIM-Date.now();$('hint').hidden=wait<0||isTen||sim.mode==='rec';$('hint').innerHTML=wait<18e5?'밤 11시 50분에 시작해요.<br>이대로 함께 기다려 주세요':new Date().getTimezoneOffset()===-540?'오늘 밤 11시 50분에 다시 와 주세요.<br>자정까지 10분, 올해를 함께 돌아봐요':'한국 시간 12월 31일 밤 11시 50분에 다시 와 주세요.<br>자정까지 10분, 올해를 함께 돌아봐요';
+    const wait=LIM-Date.now();$('hint').hidden=wait<0||isTen||s<=0||sim.mode==='rec';$('hint').innerHTML=wait<18e5?'밤 11시 50분에 시작해요.<br>이대로 함께 기다려 주세요':new Date().getTimezoneOffset()===-540?'오늘 밤 11시 50분에 다시 와 주세요.<br>자정까지 10분, 올해를 함께 돌아봐요':'한국 시간 12월 31일 밤 11시 50분에 다시 와 주세요.<br>자정까지 10분, 올해를 함께 돌아봐요';
   }
-  const fresh=s<=0&&left>-40e3&&telling();stage.classList.toggle('after',s<=0); // 자정 뒤 40초는 손을 대지 않는 한 단추를 꺼내지 않는다
+  const fresh=s<=0&&left>-40e3&&telling();stage.classList.toggle('after',s<=0&&!locked()); // 자정 뒤 40초는 손을 대지 않는 한 단추를 꺼내지 않는다
   stage.classList.toggle('rec',sim.mode==='rec');stage.classList.toggle('quiet',sim.mode!=='hold'&&performance.now()>(fresh?movedAt+4e3:quietAt)&&!document.activeElement?.matches?.('select,button:focus-visible,input:focus-visible')&&$('memo').hidden);
 }
 const FIRST={};
@@ -1591,7 +1613,7 @@ const poke=()=>{quietAt=performance.now()+9000};
 $('place').innerHTML=PLACES.map(p=>`<option${p===place?' selected':''}>${p.n}</option>`).join('');
 const fitPlace=()=>{$('place').style.width=place.n.length*17.5+36+'px'};fitPlace();
 $('place').onchange=e=>{place=PLACES.find(p=>p.n===e.target.value);try{localStorage.setItem('sky-place',place.n)}catch{}layMarks();fitPlace();e.target.blur();poke()};
-$('at').oninput=e=>{sim.mode='hold';sim.then='';sim.t=mix(span[0],span[1],e.target.value/1e4);if(locked()&&sim.t>LIM){sim.t=LIM;e.target.value=(LIM-span[0])/(span[1]-span[0])*1e4}poke()};
+$('at').oninput=e=>{sim.mode='hold';sim.then='';sim.t=mix(span[0],span[1],e.target.value/1e4);if(locked()&&sim.t>LIM&&sim.t<DAWN){sim.t=sim.t<(LIM+DAWN)/2?LIM:DAWN;e.target.value=(sim.t-span[0])/(span[1]-span[0])*1e4}poke()};
 $('marks').onclick=e=>{const i=e.target.dataset?.i;if(i===undefined)return;const m=marks[i];if(m[0]===END){if(Date.now()>=END)$('again').onclick()}else go(m[0]+(/해돋이/.test(m[1])?5:-7)*MIN)};
 $('last90').onclick=()=>{shells=[];shotN=0;showMemo(false);go(END-92e3,'run')};
 /* 녹화: 단추도 마우스도 없이 실제 속도로 12분. 처음 5초는 10분 30초에 멈춰 있어서 그사이 녹화를 시작할 수 있다 */
@@ -1610,7 +1632,7 @@ $('tools').onclick=()=>{tools=!tools;layMarks();words()};$('tools').classList.to
 addEventListener('hashchange',()=>{tools=location.hash==='#rec';layMarks();words()});
 $('ten').onclick=()=>{shells=[];shotN=0;showMemo(false);go(END-6.02e5,'ten')};
 $('next').onclick=()=>{const s=leftS(sim.t),n=[556,533,...MONTHS.map((_,i)=>Y0-YM*(i+1)),321,298,275,193,117,91,59,31,13].find(v=>v<s-1);if(n)sim.t=END-n*1000};$('back').onclick=live;
-$('flow').onclick=()=>{if(sim.mode==='live')sim.t=Math.max(now(),span[0]);sim.mode='flow';sim.then='';if(sim.t>END||locked()&&sim.t>LIM-3*HOUR)sim.t=span[0]+HOUR;poke()};
+$('flow').onclick=()=>{if(sim.mode==='live')sim.t=Math.max(now(),span[0]);sim.mode='flow';sim.then='';if(sim.t>END)sim.t=span[0]+HOUR;poke()};
 $('full').hidden=!document.fullscreenEnabled;
 $('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{$('full').hidden=true})};
 document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'작게 보기':'전체 화면'});
