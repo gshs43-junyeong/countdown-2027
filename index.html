@@ -1738,14 +1738,14 @@ const PAIRS=[['gold','silver'],['red','gold'],['blue','silver'],['green','gold']
 const FD=620;let shells=[],clock=0,nextShot=0,shotN=0,lastText=-99;
 const pick=a=>a[Math.random()*a.length|0];
 // x: 화면 가로 위치(-1~1), y: 수평선에서 화면 위 끝까지의 비율
-function shoot(x,y,{type,pair,size=1,delay=0,rise=true}={}){
+function shoot(x,y,{type,pair,size=1,delay=0,rise=true,fly=1.35}={}){
   if(shells.length>30)return;
   const c=view.cam,a=c.head*D2R+Math.atan(x*c.asp/c.f),dist=FD/Math.cos(Math.atan(x*c.asp/c.f)),h=y*(1-c.y0)/c.f*FD+c.h;
   const o=[Math.sin(a)*dist,h,Math.cos(a)*dist],[p,q]=pair||pick(PAIRS);type=type??pick([0,0,1,1,1,2,3,3,4]);
-  const S=clamp(c.asp*1.3,.66,1.28)*size,up=rise&&!calm?1.35:0,born=clock+delay+up,seed=Math.random()*90;
+  const S=clamp(c.asp*1.3,.66,1.28)*size,up=rise&&!calm?fly:0,born=clock+delay+up,seed=Math.random()*90;
   if(up)shells.push({type:9,o:[o[0],2,o[2]],r:h-2,n:1,life:up,tail:.55,c1:[1,.72,.42],c2:[1,.5,.2],seed,born:clock+delay});
   const g=type===3||type===1&&Math.random()<.22;
-  pop(x,type,size,delay+up,up>0);
+  pop(x,type,size,delay+up,up);
   shells.push({type,o,r:[112,128,108,138,120][type]*S*(.88+Math.random()*.24),n:[230,300,220,240,234][type],life:[2.1,2.9,2.3,4.6,2.9][type],tail:[.34,.85,.26,1.5,.8][type],c1:C[g?'gold':p],c2:C[g?(type===3?'gold':q):q],seed,born});
 }
 function write2027(delay=0,wide=.60,life=7.2,lit=1){
@@ -2158,10 +2158,13 @@ function buildSound(ctx){
   const nb=ctx.createBuffer(1,sr*6,sr),d=nb.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){b=(b+.02*(Math.random()*2-1))/1.02;d[i]=b*3.2}for(let i=0,n=sr/4|0;i<n;i++){const k=i/n;d[i]=d[i]*k+d[d.length-n+i]*(1-k)}
   [[380,.42,.085,.24],[1500,.10,.117,.075]].forEach(([f,g,r,dep],i)=>{const s=ctx.createBufferSource(),lp=ctx.createBiquadFilter(),v=ctx.createGain(),o=ctx.createOscillator(),og=ctx.createGain();s.buffer=nb;s.loop=true;s.loopEnd=5.75;s.playbackRate.value=1-.13*i;lp.type=i?'bandpass':'lowpass';lp.frequency.value=f;lp.Q.value=.5;v.gain.value=g;o.frequency.value=r;og.gain.value=dep;o.connect(og);og.connect(v.gain);s.connect(lp);lp.connect(v);v.connect(sea);s.start();o.start()});
   const wn=ctx.createBuffer(1,sr*4,sr),w=wn.getChannelData(0);for(let i=0;i<w.length;i++)w[i]=Math.random()*2-1; // 바람과 북채 소리에 쓰는 하얀 소음
-  // 폭죽 소리 둘: 0은 묵직하게 터지는 소리, 1은 터진 뒤 불씨가 타닥거리는 소리
-  const fw=[0,1].map(m=>{const n=sr*2.8|0,B=ctx.createBuffer(1,n,sr),y=B.getChannelData(0);let l=0,l2=0,c=0;for(let i=0;i<n;i++){const t=i/sr,w=Math.random()*2-1,k=.012+.30*Math.exp(-t*16);l+=k*(w-l);l2+=.45*(l-l2);
-    y[i]=l2*4.2*Math.exp(-t*(m?4.4:2.9))+w*.55*Math.exp(-t*70)+Math.sin(6.283*(46*t+3.2*(1-Math.exp(-t*14))))*.75*Math.exp(-t*6);
-    if(m&&t>.32){if(Math.random()<150/sr*Math.exp(-(t-.32)*1.5))c=.25+.55*Math.random();y[i]+=w*c*.62*Math.exp(-(t-.32)*1.1);c*=1-190/sr}y[i]*=Math.min(1,(n-i)/(sr*.2))}return B});
+  // 폭죽 소리 셋: 0과 1은 팡 하고 갈라진 소리가 바다 위로 굴러가는 것, 2는 불씨가 타닥타닥 흩어지는 것. 낮은 쿵 소리는 덜어 냈다
+  const fw=[1.5,1.9,0].map(E=>{const n=sr*(E?2.6:2.4)|0,B=ctx.createBuffer(2,n,sr);for(let c=0;c<2;c++){const y=B.getChannelData(c);let l=0,h=0,v=0,q=0;
+    if(!E){for(let i=0;i<n;i++){const t=i/sr,w=Math.random()*2-1;if(Math.random()<120/sr*Math.exp(-t*1.25))v=.25+.75*Math.random()**2;y[i]=(w-q)*v*.55*Math.min(1,t*9);q=w;v*=1-330/sr}continue}
+    let m=0,m2=0,d=.8,to=.8; // m: 바다 위로 굴러가는 울림. 뚝뚝 끊긴 메아리로 들리지 않게 한 덩어리로 천천히 잦아든다
+    for(let i=0;i<n;i++){const t=i/sr,w=Math.random()*2-1;l+=(.035+.62*Math.exp(-t*9))*(w-l);h+=.018*(l-h);m+=(.05+.16*Math.exp(-t*2.2))*(w-m);m2+=.016*(m-m2);if(i%2600===0)to=.62+.5*Math.random();d+=.0004*(to-d);
+      y[i]=(w*1.05*Math.exp(-t*38)+(l-h)*1.9*Math.exp(-t*5.6)+(m-m2)*1.15*d*(1-Math.exp(-t*11))*Math.exp(-t*E))*Math.min(1,t*900)}
+    for(let i=n-sr*.3|0;i<n;i++)y[i]*=(n-i)/(sr*.3)}return B});
   const brass=ctx.createGain();brass.connect(out);brass.connect(wet);
   return{ctx,out,wet,sea,nb,wn,fw,brass};
 }
@@ -2178,16 +2181,22 @@ function beat(a,n,t){
   const k=(10-n)/9;drum(a,t,.46+.44*k,.45+.55*k);if(n<=5&&n>1)drum(a,t+.5,.20+.05*(5-n),.2);if(n<=3&&n>1){drum(a,t+.25,.16,.1);drum(a,t+.75,.24,.15)}
   if(n===10){a.rise=hiss(a,t,9.2,'bandpass',1.1,[[0,180],[.6,700],[1,3600]],[[0,0],[.5,.03],[1,.17]])}
 }
-// 폭죽: 하늘에서 터진 자리(왼쪽, 오른쪽)에서 소리가 난다. wait는 터지기까지 남은 초, up이면 솟는 소리를 먼저 낸다
-function pop(x,type,size,wait,up){const a=au;if(!a)return;const T=a.ctx.currentTime+.01+wait,s=a.ctx.createBufferSource(),g=a.ctx.createGain(),n=a.ctx.createStereoPanner?.();
-  s.buffer=a.fw[type===1||type===3?1:0];s.playbackRate.value=clamp(1.22-.30*size,.68,1.15)*(.94+.12*Math.random());g.gain.value=.40*clamp(size,.5,1.5);s.connect(g);if(n){n.pan.value=clamp(x*.75,-.8,.8);g.connect(n);n.connect(a.out);n.connect(a.wet)}else{g.connect(a.out);g.connect(a.wet)}s.start(T);
-  if(up)hiss(a,Math.max(a.ctx.currentTime,T-1.3),1.25,'bandpass',5,[[0,420],[1,1900]],[[0,0],[.25,.10],[1,0]])}
+// 솟는 소리: 물가에서 슉 하고 떠나 피유웅 올라간다
+function whistle(a,x,T,up,v=1){const c=a.ctx,o=c.createOscillator(),w=c.createOscillator(),wg=c.createGain(),g=c.createGain(),n=c.createStereoPanner?.(),f=.88+.28*Math.random();
+  o.frequency.setValueAtTime(620*f,T);o.frequency.exponentialRampToValueAtTime(2050*f,T+up*.62);o.frequency.exponentialRampToValueAtTime(1500*f,T+up);w.frequency.value=23;wg.gain.value=26;w.connect(wg);wg.connect(o.frequency);
+  g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(.052*v,T+up*.22);g.gain.linearRampToValueAtTime(.030*v,T+up*.7);g.gain.linearRampToValueAtTime(0,T+up*.97);o.connect(g);if(n){n.pan.value=clamp(x*.75,-.8,.8);g.connect(n);n.connect(a.out);n.connect(a.wet)}else{g.connect(a.out);g.connect(a.wet)}
+  for(const k of [o,w]){k.start(T);k.stop(T+up)}hiss(a,T,.20,'bandpass',.8,[[0,500],[1,2600]],[[0,0],[.12,.55*v],[1,0]]);hiss(a,T,up,'bandpass',1.6,[[0,900],[1,3000]],[[0,.05*v],[.3,.075*v],[1,0]])}
+// 폭죽: 하늘에서 터진 자리(왼쪽, 오른쪽)에서 소리가 난다. wait는 터지기까지 남은 초, up은 솟는 데 걸리는 초
+function pop(x,type,size,wait,up){const a=au;if(!a)return;const c=a.ctx,T=c.currentTime+.005+wait,k=clamp(size,.45,1.6),n=c.createStereoPanner?.(),to=(buf,g,rate,at)=>{const s=c.createBufferSource(),q=c.createGain();s.buffer=buf;s.playbackRate.value=rate*(.93+.14*Math.random());q.gain.value=g;s.connect(q);if(n)q.connect(n);else{q.connect(a.out);q.connect(a.wet)}s.start(at)};
+  if(n){n.pan.value=clamp(x*.75,-.8,.8);n.connect(a.out);n.connect(a.wet)}
+  to(a.fw[Math.random()*2|0],.27+.22*k,1.34-.32*k,T);if(type===1||type===3||Math.random()<.35)to(a.fw[2],.20+.16*k,1.05,T+.16+.12*Math.random());
+  if(up)whistle(a,x,T-up,up,.7+.4*k)}
 // 자정: 땅을 울리는 큰북 위로 금관 같은 화음이 부풀어 오르고, 두 번 더 크게 열린다
 function grand(a,t){
   const c=a.ctx,sub=c.createOscillator(),sg=c.createGain();sub.frequency.setValueAtTime(82,t);sub.frequency.exponentialRampToValueAtTime(33,t+1.5);sg.gain.setValueAtTime(0,t);sg.gain.linearRampToValueAtTime(.95,t+.01);sg.gain.exponentialRampToValueAtTime(1e-3,t+4);sub.connect(sg);sg.connect(a.out);sub.start(t);sub.stop(t+4.1);
   const b=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();b.buffer=a.nb;f.type='lowpass';f.frequency.setValueAtTime(1400,t);f.frequency.exponentialRampToValueAtTime(70,t+3);g.gain.setValueAtTime(1.2,t);g.gain.exponentialRampToValueAtTime(1e-3,t+4.2);b.connect(f);f.connect(g);g.connect(a.out);g.connect(a.wet);b.start(t);b.stop(t+4.3);
   a.brass.gain.cancelScheduledValues(t);a.brass.gain.setValueAtTime(1,t);
-  drum(a,t,1,1);[[4.4,.8],[8.4,1]].forEach(([d,v])=>{for(let i=0;i<8;i++)drum(a,t+d-.96+i*.12,.10+.035*i,.35);drum(a,t+d,v,1)});
+  drum(a,t,1,1);[[4.4,.8],[8.4,1]].forEach(([d,v])=>{hiss(a,t+d-1.7,2.9,'highpass',.4,[[0,5200],[.58,2600],[1,4800]],[[0,0],[.56,.20*v],[.62,.16*v],[1,0]]);drum(a,t+d,v,1)});
   [[0,4.7,[65.4,98,130.8,196,261.6,329.6,392]],[4.4,4.3,[87.3,130.8,174.6,220,261.6,349.2,440]],[8.4,10,[65.4,98,130.8,196,261.6,329.6,392,523.3]]].forEach(([d,len,N],j)=>{const T=t+d,lp=c.createBiquadFilter(),e=c.createGain();lp.type='lowpass';lp.Q.value=.6;
     lp.frequency.setValueAtTime(260,T);lp.frequency.exponentialRampToValueAtTime(1500+350*j,T+.9);lp.frequency.exponentialRampToValueAtTime(420,T+len);e.gain.setValueAtTime(0,T);e.gain.linearRampToValueAtTime(1,T+.35);e.gain.setValueAtTime(1,T+len*.5);e.gain.linearRampToValueAtTime(0,T+len);lp.connect(e);e.connect(a.brass);
     N.forEach((q,i)=>[-6,5].forEach(dt=>{const o=c.createOscillator(),h=c.createGain();o.type='sawtooth';o.frequency.value=q;o.detune.value=dt+(i%3-1)*2;h.gain.value=.095/(1+i*.13);o.connect(h);h.connect(lp);o.start(T);o.stop(T+len+.05)}))});
@@ -2299,6 +2308,7 @@ SHOW.sort((a,b)=>a[0]-b[0]);
 let showAt=null;
 function opening(p){ // p: 자정부터 흐른 초
   if(showAt===null||p<showAt||p-showAt>4){showAt=p<.6?-1:p;if(p<7){shells=[];write2027(-p,1.16,10.5,2.6)}}
+  if(au)for(const [t,x,y,o] of SHOW)if((o.size||1)>=1.3&&t-1.3>showAt&&t-1.3<=p)whistle(au,x,au.ctx.currentTime+.01,1.3,.9); // 큰 불꽃은 솟는 소리가 먼저 들린다
   for(const [t,x,y,o] of SHOW)if(t>showAt&&t<=p)shoot(x,y,{...o,rise:false});
   showAt=p;return p<20.5;
 }
@@ -2425,7 +2435,10 @@ document.addEventListener('fullscreenchange',()=>{$('full').textContent=document
 for(const k of ['pointermove','pointerdown','keydown'])addEventListener(k,()=>{poke();movedAt=performance.now()},{passive:true});
 stage.addEventListener('click',e=>{
   if(e.target.closest('button,select,#line,#memo')||!sky||sim.mode==='rec')return;if(!$('memo').hidden){showMemo(false);return}const r=stage.getBoundingClientRect(),c=view.cam,y=1-2*(e.clientY-r.top)/r.height;
-  shoot(2*(e.clientX-r.left)/r.width-1,clamp((y-c.y0)/(1-c.y0),.22,.92),{size:.9});
+  // 누르는 순간 솟아올라, 누른 자리에서 크게 터지고 곁에서 작은 것 둘이 따라 터진다
+  const X=2*(e.clientX-r.left)/r.width-1,Y=clamp((y-c.y0)/(1-c.y0),.22,.92),fly=calm?0:.62+.38*Y,pair=pick(PAIRS);shoot(X,Y,{size:1.12,fly,pair,type:pick([0,1,1,3,4])});
+  if(!calm&&shells.length<22)[[-1,.20],[1,.34]].forEach(([k,d])=>shoot(X+k*mix(.07,.13,Math.random()),clamp(Y+mix(-.08,.10,Math.random()),.2,.95),{size:.45,delay:fly+d,rise:false,pair,type:2}));
+  try{navigator.vibrate?.([14,fly*1000-14|0,38])}catch{}
 });
 
 /* 시작 */
